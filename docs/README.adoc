@@ -1,0 +1,140 @@
+= RAG Chatbot Documentation
+
+Welcome to the RAG Chatbot documentation. This folder contains comprehensive guides for understanding, deploying, operating, and developing the RAG Chatbot system.
+
+== Documentation Index
+
+[cols="1,2"]
+|===
+| Document | Purpose
+
+| xref:SYSTEM_OVERVIEW.adoc[SYSTEM_OVERVIEW.adoc]
+| High-level overview of the system architecture, components, data models, and use cases
+
+| xref:API.adoc[API.adoc]
+| Complete REST API documentation with endpoints, request/response examples, and error handling
+
+| xref:DEPLOYMENT_GUIDE.adoc[DEPLOYMENT_GUIDE.adoc]
+| Deployment architecture, CI/CD pipeline, Docker setup, Kubernetes deployment, and rollback strategies
+
+| xref:OPERATIONS_GUIDE.adoc[OPERATIONS_GUIDE.adoc]
+| Monitoring, health checks, error handling, performance optimization, scaling, and troubleshooting
+
+| xref:SECURITY.adoc[SECURITY.adoc]
+| Authentication, authorization, data protection, secrets management, compliance, and incident response
+
+| xref:TESTING.adoc[TESTING.adoc]
+| Test strategy, unit tests, integration tests, E2E tests, performance testing, and CI/CD execution
+
+| xref:DEVELOPMENT_GUIDE.adoc[DEVELOPMENT_GUIDE.adoc]
+| Local development setup, Git workflow, code style, debugging, and API testing
+|===
+
+== Quick Links
+
+=== For New Team Members
+
+Start with xref:SYSTEM_OVERVIEW.adoc[SYSTEM_OVERVIEW.adoc] to understand the architecture, then proceed to xref:DEVELOPMENT_GUIDE.adoc[DEVELOPMENT_GUIDE.adoc] for local setup.
+
+=== For API Integration
+
+See xref:API.adoc[API.adoc] for complete endpoint documentation with examples.
+
+=== For DevOps & Operations
+
+Review xref:DEPLOYMENT_GUIDE.adoc[DEPLOYMENT_GUIDE.adoc] for deployment and xref:OPERATIONS_GUIDE.adoc[OPERATIONS_GUIDE.adoc] for operational concerns.
+
+=== For Security Reviews
+
+See xref:SECURITY.adoc[SECURITY.adoc] for authentication, authorization, and compliance information.
+
+=== For Testing & QA
+
+See xref:TESTING.adoc[TESTING.adoc] for comprehensive testing strategies and examples.
+
+== Diagram Directory
+
+All mermaid diagrams are stored in the `./diagrams` folder and referenced throughout the documentation:
+
+* architecture-context.mmd
+* architecture-container.mmd
+* architecture-component.mmd
+* component-interactions.mmd
+* usecase-ask-question.mmd
+* usecase-document-ingestion.mmd
+* data-models-erd.mmd
+* deployment-architecture.mmd
+* cicd-pipeline.mmd
+* monitoring-stack.mmd
+* health-checks-flow.mmd
+* circuit-breaker-states.mmd
+* query-performance-flow.mmd
+* latency-troubleshooting.mmd
+* backup-strategy.mmd
+* blue-green-deployment.mmd
+* authentication-flow.mmd
+* incident-response-flow.mmd
+* git-flow-branching.mmd
+* test-pyramid.mmd
+* load-test-stages.mmd
+* secrets-management.mmd
+
+== Building the Documentation
+
+To build HTML from AsciiDoc files:
+
+[source,bash]
+----
+# Install Asciidoctor
+gem install asciidoctor
+
+# Convert single file
+asciidoctor SYSTEM_OVERVIEW.adoc
+
+# Convert all files
+asciidoctor *.adoc
+
+# Generate with stylesheet
+asciidoctor -a stylesheet! SYSTEM_OVERVIEW.adoc
+
+# Build PDF
+asciidoctor -b pdf SYSTEM_OVERVIEW.adoc
+----
+
+== Viewing the Documentation
+
+=== Online
+
+All AsciiDoc files can be viewed directly in GitHub or other Git platforms that support AsciiDoc rendering.
+
+=== Locally
+
+Either view the `.adoc` files in your editor or convert to HTML/PDF using Asciidoctor.
+
+== Contributing
+
+When updating documentation:
+
+. Edit the corresponding `.adoc` file
+. Update any related diagrams in the `./diagrams` folder
+. Update cross-references if needed
+. Test links and references
+. Commit both documentation and diagram changes
+
+== Documentation Standards
+
+* Use AsciiDoc syntax for all documentation
+* Store diagrams in Mermaid format in the `./diagrams` folder
+* Use cross-references for linking between documents
+* Include examples and code snippets where applicable
+* Keep content up-to-date with code changes
+
+== Version History
+
+* *2024*: Initial AsciiDoc conversion
+
+---
+
+_Last Updated: 2024_
+
+_Maintained By: Engineering Team_

@@ -1,0 +1,340 @@
+= Operations Guide
+
+== 1. Monitoring & Metrics
+
+=== Key Performance Indicators (KPIs)
+
+[cols="1,1,1,1"]
+|===
+| Metric | Target | Alert Threshold | Owner
+
+| API Response Latency (p50)
+| < 200ms
+| > 500ms
+| Backend
+
+| API Response Latency (p99)
+| < 500ms
+| > 1000ms
+| Backend
+
+| Vector DB Query Latency
+| < 100ms
+| > 300ms
+| Data
+
+| LLM Generation Latency
+| < 5s
+| > 10s
+| AI/ML
+
+| Cache Hit Rate
+| > 60%
+| < 40%
+| Backend
+
+| Error Rate
+| < 0.1%
+| > 1%
+| Backend
+
+| Availability (Uptime)
+| > 99.9%
+| < 99.5%
+| Ops
+
+| Token Usage (Monthly)
+| Budget based
+| > 80% budget
+| Finance
+|===
+
+=== Monitoring Stack
+
+mermaid::diagrams/monitoring-stack.mmd[]
+
+=== Prometheus Configuration
+
+[source,yaml]
+----
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'rag-chatbot'
+    static_configs:
+      - targets: ['localhost:3000']
+    metrics_path: '/metrics'
+
+  - job_name: 'vector-db'
+    static_configs:
+      - targets: ['vector-db:6333']
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+----
+
+---
+
+== 2. Health Checks
+
+=== Liveness Probe
+
+`GET /api/v1/health/live`
+
+Returns 200 if process is running
+
+Returns 503 if process is hung
+
+=== Readiness Probe
+
+`GET /api/v1/health/ready`
+
+Checks all critical dependencies:
+
+* Database connectivity
+* Vector DB connectivity
+* LLM API connectivity
+* Cache connectivity
+
+=== Full Health Check
+
+mermaid::diagrams/health-checks-flow.mmd[]
+
+---
+
+== 3. Error Handling & Resilience
+
+=== Circuit Breaker Pattern
+
+mermaid::diagrams/circuit-breaker-states.mmd[]
+
+=== Retry Strategy
+
+[cols="1,1,1,1"]
+|===
+| Service | Max Retries | Backoff Strategy | Timeout
+
+| Vector DB
+| 3
+| Exponential 1s, 2s, 4s
+| 10s
+
+| LLM API
+| 2
+| Exponential 2s, 4s
+| 30s
+
+| Database
+| 3
+| Linear 500ms
+| 5s
+
+| Cache
+| 1
+| None
+| 1s
+|===
+
+=== Fallback Mechanisms
+
+[source,typescript]
+----
+// LLM Fallback Chain
+try {
+  // Primary: OpenAI
+  response = await openai.generate(prompt);
+} catch (error) {
+  // Fallback 1: Anthropic
+  try {
+    response = await anthropic.generate(prompt);
+  } catch (error2) {
+    // Fallback 2: Hugging Face
+    response = await huggingface.generate(prompt);
+  }
+}
+
+// Cache Fallback
+try {
+  result = await vectorDb.search(query);
+} catch (error) {
+  // Use cached results from last successful search
+  result = await cache.get(`search:${query}`);
+}
+----
+
+---
+
+== 4. Performance Optimization
+
+=== Query Performance
+
+mermaid::diagrams/query-performance-flow.mmd[]
+
+=== Optimization Checklist
+
+* ✅ Index vector DB embeddings by document_id
+* ✅ Enable connection pooling for database
+* ✅ Use Redis for conversation history caching
+* ✅ Batch embedding operations
+* ✅ Implement query result caching (TTL: 1 hour)
+* ✅ Use approximate nearest neighbor search
+* ✅ Limit top-k retrieval to reasonable number (5-10)
+* ✅ Implement pagination for document lists
+* ✅ Use gzip compression for API responses
+
+---
+
+== 5. Scaling Strategy
+
+=== Vertical Scaling (Pod Resources)
+
+[source,yaml]
+----
+resources:
+  requests:
+    memory: "512Mi"
+    cpu: "500m"
+  limits:
+    memory: "2Gi"
+    cpu: "2000m"
+----
+
+=== Horizontal Scaling
+
+[source,yaml]
+----
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPU: 70%
+  targetMemory: 80%
+----
+
+=== Database Scaling
+
+* *Read Replicas*: For query-heavy workloads
+* *Sharding*: By user_id or conversation_id for large datasets
+* *Connection Pooling*: PgBouncer for PostgreSQL
+
+=== Vector DB Scaling
+
+* *Replication*: For high availability
+* *Sharding*: By document collection for massive datasets
+* *Caching*: Query result cache in Redis
+
+---
+
+== 6. Troubleshooting Guide
+
+=== Common Issues & Solutions
+
+==== Issue: High API Latency
+
+mermaid::diagrams/latency-troubleshooting.mmd[]
+
+[source,mermaid]
+----
+graph TD
+    HighLatency["High API Latency"]
+    Check1{"Check Cache<br/>Hit Rate"}
+    Check2{"Check Vector DB<br/>Performance"}
+    Check3{"Check LLM<br/>API Response"}
+    Check4{"Check<br/>DB Queries"}
+    
+    HighLatency --> Check1
+    Check1 -->|< 40%| Solution1["Enable Caching<br/>Increase TTL"]
+    Check1 -->|OK| Check2
+    Check2 -->|> 300ms| Solution2["Add Index<br/>Increase Replicas"]
+    Check2 -->|OK| Check3
+    Check3 -->|> 10s| Solution3["Use Faster Model<br/>Add Timeout"]
+    Check3 -->|OK| Check4
+    Check4 -->|High| Solution4["Optimize Query<br/>Add Index"]
+----
+
+==== Issue: Vector DB Connection Failures
+
+[source,bash]
+----
+# Check connectivity
+curl -X GET http://vector-db:6333/health
+
+# Check available indexes
+curl -X GET http://vector-db:6333/collections
+
+# View logs
+kubectl logs -f deployment/vector-db-deployment -n production
+----
+
+==== Issue: Memory Leaks
+
+[source,bash]
+----
+# Generate heap dump
+kill -USR2 <PID>
+
+# Analyze with clinic.js
+clinic doctor -- node app.js
+
+# Use clinic.js for memory profiling
+clinic bubbleprof -- npm test
+----
+
+==== Issue: High Error Rate
+
+[source,bash]
+----
+# Check recent logs
+kubectl logs -f deployment/rag-chatbot --tail=1000 -n production
+
+# Check error metrics
+curl http://prometheus:9090/api/v1/query?query=rate(http_requests_total{status=~"5.."}[5m])
+
+# Check circuit breaker status
+curl http://localhost:3000/metrics | grep circuit_breaker_state
+----
+
+---
+
+== 7. Backup & Disaster Recovery
+
+=== Backup Strategy
+
+mermaid::diagrams/backup-strategy.mmd[]
+
+----
+graph LR
+    DB["Primary DB"]
+    DB -->|Daily| DBBackup["S3 Daily Backup"]
+    DB -->|Continuous| PITR["Point-in-Time<br/>Recovery Log"]
+    
+    VectorDB["Vector DB"]
+    VectorDB -->|Hourly| VectorBackup["S3 Hourly Backup"]
+    
+    DBBackup -->|7 days| Archive["Long-term Archive"]
+    VectorBackup -->|7 days| Archive
+----
+
+=== Recovery Procedure
+
+[source,bash]
+----
+# Database recovery
+pg_restore -d rag_db backup_2024_01_15.sql
+
+# Vector DB recovery
+curl -X PUT http://vector-db:6333/snapshots/recovery/backup_2024_01_15
+
+# Verify data integrity
+npm run verify:backup
+----
+
+---
+
+See xref:SECURITY.adoc[SECURITY] for security operations

@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant API
+    participant AuthService
+    participant Database
+    participant TokenCache
+    
+    User->>Frontend: Login with credentials
+    Frontend->>API: POST /auth/login
+    API->>AuthService: authenticate(username, password)
+    AuthService->>Database: Get user credentials
+    Database-->>AuthService: User hash
+    AuthService->>AuthService: Verify password
+    AuthService->>TokenCache: Create JWT token
+    TokenCache-->>AuthService: token
+    AuthService-->>API: token
+    API-->>Frontend: { access_token, refresh_token }
+    Frontend->>Frontend: Store token in secure storage
+    
+    User->>Frontend: Make API request
+    Frontend->>API: POST /api/v1/chat (with JWT)
+    API->>API: Verify JWT signature
+    API->>API: Check token expiration
+    API->>API: Extract user claims
+    API-->>Frontend: Response

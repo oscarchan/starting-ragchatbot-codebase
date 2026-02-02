@@ -1,0 +1,15 @@
+graph TD
+    HighLatency["High API Latency"]
+    Check1{"Check Cache<br/>Hit Rate"}
+    Check2{"Check Vector DB<br/>Performance"}
+    Check3{"Check LLM<br/>API Response"}
+    Check4{"Check<br/>DB Queries"}
+    
+    HighLatency --> Check1
+    Check1 -->|< 40%| Solution1["Enable Caching<br/>Increase TTL"]
+    Check1 -->|OK| Check2
+    Check2 -->|> 300ms| Solution2["Add Index<br/>Increase Replicas"]
+    Check2 -->|OK| Check3
+    Check3 -->|> 10s| Solution3["Use Faster Model<br/>Add Timeout"]
+    Check3 -->|OK| Check4
+    Check4 -->|High| Solution4["Optimize Query<br/>Add Index"]

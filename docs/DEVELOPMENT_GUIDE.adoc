@@ -1,0 +1,9 @@
+= Development Guide
+
+...existing code...
+
+== 2. Development Workflow
+
+=== Branch Strategy (Git Flow)
+
+mermaid::diagrams/git-flow-branching.mmd[]

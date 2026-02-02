@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor Admin
+    participant Frontend
+    participant APIServer as API Server
+    participant DocProcessor as Document Processor
+    participant Chunker
+    participant Embedder
+    participant VectorStore as Vector Store
+    participant Database
+    
+    Admin->>Frontend: Upload document
+    Frontend->>APIServer: POST /api/v1/documents/upload
+    APIServer->>DocProcessor: ingestDocument(file)
+    DocProcessor->>DocProcessor: parseContent(file)
+    DocProcessor->>Chunker: splitIntoChunks(content)
+    Chunker-->>DocProcessor: chunks[]
+    loop Each Chunk
+        DocProcessor->>Embedder: generateEmbedding(chunk)
+        Embedder-->>DocProcessor: embedding vector
+        DocProcessor->>VectorStore: storeChunk(embedding, metadata)
+        VectorStore-->>DocProcessor: chunk_id
+    end
+    DocProcessor->>Database: saveDocumentMetadata()
+    DocProcessor-->>APIServer: { document_id, chunks_count }
+    APIServer-->>Frontend: Upload success

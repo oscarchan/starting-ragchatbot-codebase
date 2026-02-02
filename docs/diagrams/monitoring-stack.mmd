@@ -1,0 +1,16 @@
+graph TB
+    App["Application<br/>Metrics"]
+    DB["Database<br/>Metrics"]
+    VectorDB["Vector DB<br/>Metrics"]
+    LLM["LLM<br/>Usage"]
+    
+    App -->|Prometheus| Monitor["Prometheus"]
+    DB -->|Prometheus| Monitor
+    VectorDB -->|Prometheus| Monitor
+    LLM -->|Custom Exporter| Monitor
+    
+    Monitor -->|Scrape| Grafana["Grafana<br/>Dashboards"]
+    Monitor -->|Alert Rules| AlertMgr["AlertManager"]
+    
+    AlertMgr -->|Slack| Team
+    AlertMgr -->|PagerDuty| OnCall

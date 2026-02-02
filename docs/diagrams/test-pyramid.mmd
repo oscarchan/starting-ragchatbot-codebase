@@ -1,0 +1,9 @@
+graph TB
+    Unit["Unit Tests<br/>70%<br/>Fast & Isolated"]
+    Integration["Integration Tests<br/>20%<br/>Component Interaction"]
+    E2E["E2E Tests<br/>10%<br/>User Workflows"]
+    Manual["Manual & Exploratory<br/>5%<br/>Edge Cases"]
+    
+    Unit --> Integration
+    Integration --> E2E
+    E2E --> Manual

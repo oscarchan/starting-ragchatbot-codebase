@@ -1,0 +1,867 @@
+= RAG Chatbot - API Documentation
+
+== Overview
+
+The RAG Chatbot API provides endpoints for chat interactions, document management, user authentication, and system health monitoring.
+
+*Base URL*: `https://api.example.com/api/v1`
+
+*Version*: v1
+
+*Authentication*: JWT Bearer Token or API Key
+
+---
+
+== Table of Contents
+
+. <<authentication>>
+. <<chat-endpoints>>
+. <<document-management>>
+. <<conversation-management>>
+. <<health-status>>
+. <<error-responses>>
+. <<rate-limiting>>
+
+---
+
+[[authentication]]
+== Authentication
+
+[[login]]
+=== Login
+
+*POST* `/auth/login`
+
+Authenticate user and receive JWT tokens.
+
+*Request*
+
+[source,json]
+----
+{
+  "email": "user@example.com",
+  "password": "securepassword"
+}
+----
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 900,
+  "user": {
+    "id": "user-123",
+    "email": "user@example.com",
+    "role": "user"
+  }
+}
+----
+
+*Errors*
+
+* `401 Unauthorized`: Invalid credentials
+* `429 Too Many Requests`: Too many login attempts
+
+---
+
+[[refresh-token]]
+=== Refresh Token
+
+*POST* `/auth/refresh`
+
+Refresh access token using refresh token.
+
+*Request*
+
+[source,json]
+----
+{
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+----
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 900
+}
+----
+
+---
+
+[[logout]]
+=== Logout
+
+*POST* `/auth/logout`
+
+Invalidate tokens and end session.
+
+*Headers*
+
+[source]
+Authorization: Bearer {access_token}
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "status": "success",
+  "message": "Logged out successfully"
+}
+----
+
+---
+
+[[chat-endpoints]]
+== Chat Endpoints
+
+[[send-message]]
+=== Send Message
+
+*POST* `/chat`
+
+Send a message and receive RAG-augmented response.
+
+*Request*
+
+[source,json]
+----
+{
+  "message": "What is machine learning?",
+  "conversation_id": "conv-789",
+  "top_k": 5,
+  "context": {
+    "user_metadata": "optional"
+  }
+}
+----
+
+*Request Parameters*
+
+[cols="1,1,1,2"]
+|===
+| Parameter | Type | Required | Description
+
+| `message`
+| string
+| ✓
+| User message (max 5000 chars)
+
+| `conversation_id`
+| string
+| ✗
+| Existing conversation ID; creates new if omitted
+
+| `top_k`
+| integer
+| ✗
+| Number of documents to retrieve (1-20, default: 5)
+
+| `context`
+| object
+| ✗
+| Additional context metadata
+|===
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "message_id": "msg-456",
+  "conversation_id": "conv-789",
+  "response": "Machine learning is a subset of artificial intelligence that enables systems to learn and improve from experience without being explicitly programmed.",
+  "sources": [
+    {
+      "doc_id": "doc-1",
+      "title": "Introduction to ML",
+      "chunk_id": "chunk-001",
+      "similarity_score": 0.95,
+      "excerpt": "Machine learning is a subset..."
+    },
+    {
+      "doc_id": "doc-2",
+      "title": "AI Fundamentals",
+      "chunk_id": "chunk-045",
+      "similarity_score": 0.87,
+      "excerpt": "Learning from data without..."
+    }
+  ],
+  "metadata": {
+    "response_time_ms": 342,
+    "tokens_used": 156,
+    "cache_hit": false
+  },
+  "timestamp": "2024-01-15T10:30:45Z"
+}
+----
+
+*Response Fields*
+
+[cols="1,1,2"]
+|===
+| Field | Type | Description
+
+| `message_id`
+| string
+| Unique identifier for this message
+
+| `conversation_id`
+| string
+| Conversation this message belongs to
+
+| `response`
+| string
+| Generated response from LLM
+
+| `sources`
+| array
+| Retrieved documents used for context
+
+| `metadata`
+| object
+| Performance and usage metrics
+
+| `timestamp`
+| string
+| ISO 8601 timestamp
+|===
+
+*Errors*
+
+* `400 Bad Request`: Invalid message or parameters
+* `401 Unauthorized`: Missing or invalid token
+* `429 Too Many Requests`: Rate limit exceeded
+* `500 Internal Server Error`: Server error
+* `503 Service Unavailable`: External service unavailable
+
+*Example cURL*
+
+[source,bash]
+----
+curl -X POST https://api.example.com/api/v1/chat \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "What is RAG?",
+    "top_k": 5
+  }'
+----
+
+---
+
+[[get-conversation]]
+=== Get Conversation
+
+*GET* `/conversations/:conversation_id`
+
+Retrieve a specific conversation with all messages.
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "id": "conv-789",
+  "user_id": "user-123",
+  "title": "ML Discussion",
+  "created_at": "2024-01-15T09:00:00Z",
+  "updated_at": "2024-01-15T10:30:45Z",
+  "messages": [
+    {
+      "id": "msg-123",
+      "role": "user",
+      "content": "What is machine learning?",
+      "timestamp": "2024-01-15T10:00:00Z"
+    },
+    {
+      "id": "msg-124",
+      "role": "assistant",
+      "content": "Machine learning is...",
+      "timestamp": "2024-01-15T10:00:05Z",
+      "sources": []
+    }
+  ]
+}
+----
+
+*Errors*
+
+* `404 Not Found`: Conversation not found
+* `401 Unauthorized`: Insufficient permissions
+
+---
+
+[[list-conversations]]
+=== List Conversations
+
+*GET* `/conversations`
+
+List all conversations for the authenticated user.
+
+*Query Parameters*
+
+[cols="1,1,2"]
+|===
+| Parameter | Type | Description
+
+| `limit`
+| integer
+| Results per page (default: 20, max: 100)
+
+| `offset`
+| integer
+| Pagination offset (default: 0)
+
+| `sort`
+| string
+| Sort by: `created_at`, `updated_at` (default: `updated_at`)
+
+| `order`
+| string
+| Sort order: `asc` or `desc` (default: `desc`)
+|===
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "total": 42,
+  "limit": 20,
+  "offset": 0,
+  "conversations": [
+    {
+      "id": "conv-789",
+      "title": "ML Discussion",
+      "created_at": "2024-01-15T09:00:00Z",
+      "updated_at": "2024-01-15T10:30:45Z",
+      "message_count": 5
+    }
+  ]
+}
+----
+
+---
+
+[[delete-conversation]]
+=== Delete Conversation
+
+*DELETE* `/conversations/:conversation_id`
+
+Delete a conversation and all associated messages.
+
+*Response* (204 No Content)
+
+---
+
+[[document-management]]
+== Document Management
+
+[[upload-document]]
+=== Upload Document
+
+*POST* `/documents/upload`
+
+Upload and ingest a document into the knowledge base.
+
+*Request*
+
+Content-Type: `multipart/form-data`
+
+*Form Parameters*
+
+[cols="1,1,1,2"]
+|===
+| Parameter | Type | Required | Description
+
+| `file`
+| file
+| ✓
+| Document file (PDF, TXT, MD)
+
+| `title`
+| string
+| ✗
+| Custom document title
+
+| `metadata`
+| JSON
+| ✗
+| Custom metadata
+|===
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "document_id": "doc-123",
+  "title": "AI Fundamentals",
+  "filename": "ai_fundamentals.pdf",
+  "chunks_created": 24,
+  "embedding_tokens": 5640,
+  "created_at": "2024-01-15T10:35:00Z",
+  "status": "indexed"
+}
+----
+
+*Errors*
+
+* `400 Bad Request`: Invalid file format
+* `413 Payload Too Large`: File exceeds max size (10MB)
+* `429 Too Many Requests`: Upload rate limit exceeded
+
+*Example cURL*
+
+[source,bash]
+----
+curl -X POST https://api.example.com/api/v1/documents/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@document.pdf" \
+  -F "title=My Document"
+----
+
+---
+
+[[list-documents]]
+=== List Documents
+
+*GET* `/documents`
+
+List all documents in the knowledge base.
+
+*Query Parameters*
+
+[cols="1,1,2"]
+|===
+| Parameter | Type | Description
+
+| `limit`
+| integer
+| Results per page (default: 20, max: 100)
+
+| `offset`
+| integer
+| Pagination offset (default: 0)
+
+| `search`
+| string
+| Search documents by title
+|===
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "total": 15,
+  "limit": 20,
+  "offset": 0,
+  "documents": [
+    {
+      "id": "doc-1",
+      "title": "AI Fundamentals",
+      "filename": "ai_fundamentals.pdf",
+      "chunks_count": 24,
+      "created_at": "2024-01-15T10:35:00Z",
+      "storage_path": "s3://bucket/documents/doc-1.pdf"
+    }
+  ]
+}
+----
+
+---
+
+[[get-document]]
+=== Get Document
+
+*GET* `/documents/:document_id`
+
+Retrieve details for a specific document.
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "id": "doc-1",
+  "title": "AI Fundamentals",
+  "filename": "ai_fundamentals.pdf",
+  "chunks": [
+    {
+      "id": "chunk-001",
+      "index": 0,
+      "content": "Artificial intelligence is...",
+      "embedding_tokens": 235
+    }
+  ],
+  "created_at": "2024-01-15T10:35:00Z",
+  "updated_at": "2024-01-15T10:35:00Z"
+}
+----
+
+---
+
+[[delete-document]]
+=== Delete Document
+
+*DELETE* `/documents/:document_id`
+
+Remove document from knowledge base and delete embeddings.
+
+*Response* (204 No Content)
+
+---
+
+[[search-documents]]
+=== Search Documents
+
+*POST* `/documents/search`
+
+Semantic search across documents.
+
+*Request*
+
+[source,json]
+----
+{
+  "query": "machine learning algorithms",
+  "top_k": 5,
+  "min_similarity": 0.7
+}
+----
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "query": "machine learning algorithms",
+  "results": [
+    {
+      "doc_id": "doc-1",
+      "chunk_id": "chunk-045",
+      "title": "AI Fundamentals",
+      "content": "Machine learning algorithms include...",
+      "similarity_score": 0.94,
+      "source_page": 15
+    }
+  ],
+  "total_results": 3
+}
+----
+
+---
+
+[[conversation-management]]
+== Conversation Management
+
+[[update-conversation]]
+=== Update Conversation
+
+*PUT* `/conversations/:conversation_id`
+
+Update conversation title or metadata.
+
+*Request*
+
+[source,json]
+----
+{
+  "title": "Updated Title",
+  "metadata": {
+    "custom_field": "value"
+  }
+}
+----
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "id": "conv-789",
+  "title": "Updated Title",
+  "updated_at": "2024-01-15T10:40:00Z"
+}
+----
+
+---
+
+[[get-message]]
+=== Get Message
+
+*GET* `/conversations/:conversation_id/messages/:message_id`
+
+Retrieve a specific message with full context.
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "id": "msg-124",
+  "conversation_id": "conv-789",
+  "role": "assistant",
+  "content": "Machine learning is a subset...",
+  "timestamp": "2024-01-15T10:00:05Z",
+  "sources": [
+    {
+      "doc_id": "doc-1",
+      "similarity_score": 0.95
+    }
+  ]
+}
+----
+
+---
+
+[[health-status]]
+== Health & Status
+
+[[health-check]]
+=== Health Check
+
+*GET* `/health`
+
+Basic health check - returns 200 if service is running.
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "status": "healthy",
+  "timestamp": "2024-01-15T10:45:00Z"
+}
+----
+
+---
+
+[[detailed-health]]
+=== Detailed Health Check
+
+*GET* `/health/detailed`
+
+Comprehensive health check including dependencies.
+
+*Response* (200 OK)
+
+[source,json]
+----
+{
+  "status": "healthy",
+  "timestamp": "2024-01-15T10:45:00Z",
+  "version": "1.0.0",
+  "components": {
+    "database": {
+      "status": "healthy",
+      "latency_ms": 2
+    },
+    "vector_db": {
+      "status": "healthy",
+      "latency_ms": 15
+    },
+    "llm_api": {
+      "status": "healthy",
+      "latency_ms": 245
+    },
+    "cache": {
+      "status": "healthy",
+      "latency_ms": 1
+    }
+  }
+}
+----
+
+*Response Codes*
+
+* `200 OK`: All systems healthy
+* `503 Service Unavailable`: One or more components unavailable
+
+---
+
+[[system-metrics]]
+=== System Metrics
+
+*GET* `/metrics`
+
+Prometheus-format metrics for monitoring.
+
+*Response* (200 OK)
+
+[source]
+----
+# HELP http_requests_total Total HTTP requests
+# TYPE http_requests_total counter
+http_requests_total{method="POST",path="/chat",status="200"} 1523
+
+# HELP http_request_duration_ms HTTP request duration in milliseconds
+# TYPE http_request_duration_ms histogram
+http_request_duration_ms_bucket{method="POST",path="/chat",le="100"} 42
+http_request_duration_ms_bucket{method="POST",path="/chat",le="500"} 1456
+http_request_duration_ms_bucket{method="POST",path="/chat",le="1000"} 1520
+----
+
+---
+
+[[error-responses]]
+== Error Responses
+
+=== Standard Error Format
+
+[source,json]
+----
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request body is invalid",
+    "details": {
+      "field": "message",
+      "reason": "Field is required"
+    }
+  },
+  "timestamp": "2024-01-15T10:45:00Z"
+}
+----
+
+=== Common Error Codes
+
+[cols="1,1,2"]
+|===
+| Code | Status | Description
+
+| `INVALID_REQUEST`
+| 400
+| Request validation failed
+
+| `UNAUTHORIZED`
+| 401
+| Missing or invalid authentication
+
+| `FORBIDDEN`
+| 403
+| Insufficient permissions
+
+| `NOT_FOUND`
+| 404
+| Resource not found
+
+| `CONFLICT`
+| 409
+| Resource already exists
+
+| `RATE_LIMITED`
+| 429
+| Rate limit exceeded
+
+| `INTERNAL_ERROR`
+| 500
+| Internal server error
+
+| `SERVICE_UNAVAILABLE`
+| 503
+| Service temporarily unavailable
+|===
+
+---
+
+[[rate-limiting]]
+== Rate Limiting
+
+API requests are rate limited per user:
+
+[cols="1,1,1"]
+|===
+| Endpoint | Limit | Window
+
+| `/chat`
+| 20 requests
+| Per minute
+
+| `/documents/upload`
+| 5 requests
+| Per minute
+
+| `/auth/login`
+| 10 requests
+| Per minute
+
+| Default
+| 100 requests
+| Per minute
+|===
+
+*Rate Limit Headers*
+
+[source]
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 87
+X-RateLimit-Reset: 1705322400
+
+When rate limited, you'll receive:
+
+[source,json]
+----
+{
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Rate limit exceeded",
+    "retry_after": 45
+  }
+}
+----
+
+---
+
+== Pagination
+
+Paginated endpoints use these parameters:
+
+[source]
+GET /conversations?limit=20&offset=40
+
+*Response*
+
+[source,json]
+----
+{
+  "total": 250,
+  "limit": 20,
+  "offset": 40,
+  "has_more": true,
+  "data": []
+}
+----
+
+---
+
+== SDKs & Libraries
+
+* *JavaScript/TypeScript*: `@ragchatbot/sdk-js`
+* *Python*: `ragchatbot-sdk`
+* *Go*: `github.com/ragchatbot/sdk-go`
+
+---
+
+== Support
+
+For API support:
+
+* *Email*: api-support@example.com
+* *Slack*: #api-support
+* *Issues*: https://github.com/your-org/issues
+
+---
+
+_Last Updated: 2024_
+
+_API Version: v1_

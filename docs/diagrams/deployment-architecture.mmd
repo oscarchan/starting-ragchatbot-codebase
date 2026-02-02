@@ -1,0 +1,37 @@
+graph TB
+    subgraph "Development"
+        DevApp["App Instance"]
+        DevDB[(Local DB)]
+        DevVector[(Local Vector DB)]
+    end
+    
+    subgraph "Staging"
+        StagingLB["Load Balancer"]
+        StagingApp["App Instances"]
+        StagingDB[(PostgreSQL)]
+        StagingVector[(Pinecone/Weaviate)]
+        StagingCache["Redis Cache"]
+    end
+    
+    subgraph "Production"
+        ProdLB["Load Balancer"]
+        ProdApp["App Instances<br/>Auto-scaling"]
+        ProdDB[(PostgreSQL<br/>Replicated)]
+        ProdVector[(Vector DB<br/>Managed)]
+        ProdCache["Redis Cluster"]
+        CDN["CDN"]
+    end
+    
+    DevApp -.Development.-> DevDB
+    DevApp -.Development.-> DevVector
+    
+    StagingLB -->|Routes| StagingApp
+    StagingApp --> StagingDB
+    StagingApp --> StagingVector
+    StagingApp --> StagingCache
+    
+    ProdLB -->|Routes| ProdApp
+    ProdApp --> ProdDB
+    ProdApp --> ProdVector
+    ProdApp --> ProdCache
+    CDN -->|Serves Static| ProdLB

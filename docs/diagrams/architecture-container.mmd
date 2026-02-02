@@ -1,0 +1,28 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#fff','primaryTextColor':'#000','primaryBorderColor':'#000','lineColor':'#000','secondaryColor':'#fff','tertiaryColor':'#fff','fontSize':'16px','fontFamily':'Comic Sans MS, cursive'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
+graph TB
+    User["👤 End User"]
+    
+    subgraph "RAG Chatbot System"
+        API["API Server<br/>(Express/FastAPI)"]
+        Chat["Chat Engine<br/>(Conversation Logic)"]
+        RAG["RAG Pipeline<br/>(Retrieval & Augmentation)"]
+        Vector["Vector Store Client<br/>(SDK Integration)"]
+        DocProcessor["Document Processor<br/>(Ingestion & Chunking)"]
+        Cache["Cache Layer<br/>(Redis)"]
+    end
+    
+    LLM["LLM Service<br/>(OpenAI/Anthropic)"]
+    VectorDB["Vector Database<br/>(Pinecone/Weaviate)"]
+    DocStore["Document Storage<br/>(S3/Local FS)"]
+    
+    User -->|HTTP/WebSocket| API
+    API -->|Request| Chat
+    Chat -->|Retrieve Context| RAG
+    RAG -->|Query| Vector
+    RAG -->|Augment Prompt| LLM
+    Vector -->|Search| VectorDB
+    LLM -->|Generated Response| Chat
+    DocProcessor -->|Embed & Store| Vector
+    DocProcessor -->|Read| DocStore
+    API -->|Cache Hit/Miss| Cache
+    Cache -->|Store Results| Cache

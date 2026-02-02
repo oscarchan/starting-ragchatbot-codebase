@@ -1,0 +1,10 @@
+graph LR
+    DB["Primary DB"]
+    DB -->|Daily| DBBackup["S3 Daily Backup"]
+    DB -->|Continuous| PITR["Point-in-Time<br/>Recovery Log"]
+    
+    VectorDB["Vector DB"]
+    VectorDB -->|Hourly| VectorBackup["S3 Hourly Backup"]
+    
+    DBBackup -->|7 days| Archive["Long-term Archive"]
+    VectorBackup -->|7 days| Archive

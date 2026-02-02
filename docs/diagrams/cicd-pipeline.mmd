@@ -1,0 +1,26 @@
+graph LR
+    Commit["Code Commit<br/>to main"]
+    Test["Run Tests<br/>Unit/Integration"]
+    Build["Build Docker<br/>Image"]
+    PushStaging["Push to<br/>Staging"]
+    DeployStaging["Deploy to<br/>Staging"]
+    SmokeTest["Smoke Tests<br/>on Staging"]
+    Approval{["Manual<br/>Approval?"]}
+    PushProd["Push to<br/>Registry"]
+    DeployProd["Deploy to<br/>Production"]
+    HealthCheck["Health Checks"]
+    
+    Commit --> Test
+    Test -->|✓ Pass| Build
+    Test -->|✗ Fail| Commit
+    Build --> PushStaging
+    PushStaging --> DeployStaging
+    DeployStaging --> SmokeTest
+    SmokeTest -->|✓ Pass| Approval
+    SmokeTest -->|✗ Fail| Commit
+    Approval -->|✓ Yes| PushProd
+    Approval -->|✗ No| Commit
+    PushProd --> DeployProd
+    DeployProd --> HealthCheck
+    HealthCheck -->|✓ Healthy| Commit
+    HealthCheck -->|✗ Unhealthy| Rollback["Rollback"]

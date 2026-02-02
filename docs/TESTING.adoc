@@ -1,0 +1,15 @@
+```adoc
+= Testing Guide
+
+== 1. Test Strategy
+
+=== Testing Pyramid
+
+mermaid::diagrams/test-pyramid.mmd[]
+
+== 5. Performance Testing
+
+=== Load Testing
+
+mermaid::diagrams/load-test-stages.mmd[]
+```

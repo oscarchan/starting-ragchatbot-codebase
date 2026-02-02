@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor User
+    participant Frontend
+    participant APIServer as API Server
+    participant ChatEngine as Chat Engine
+    participant RAGPipeline as RAG Pipeline
+    participant VectorStore as Vector Store
+    participant LLM
+    participant Database
+    
+    User->>Frontend: Type message & send
+    Frontend->>APIServer: POST /api/v1/chat
+    APIServer->>ChatEngine: processMessage(msg)
+    ChatEngine->>Database: Load conversation history
+    ChatEngine->>RAGPipeline: augmentWithContext(msg, history)
+    RAGPipeline->>VectorStore: semanticSearch(msg)
+    VectorStore-->>RAGPipeline: topK documents
+    RAGPipeline->>RAGPipeline: buildAugmentedPrompt(msg, docs)
+    RAGPipeline->>LLM: generateResponse(augmented_prompt)
+    LLM-->>RAGPipeline: response text
+    RAGPipeline-->>ChatEngine: response + sources
+    ChatEngine->>Database: saveMessage(response, user_msg)
+    ChatEngine-->>APIServer: response object
+    APIServer-->>Frontend: { response, sources }
+    Frontend->>User: Display response + citations

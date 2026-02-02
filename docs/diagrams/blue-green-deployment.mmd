@@ -1,0 +1,17 @@
+graph TB
+    LB["Load Balancer"]
+    
+    subgraph "Blue (Current)"
+        BlueApp["v1.2.0<br/>Running"]
+    end
+    
+    subgraph "Green (New)"
+        GreenApp["v1.3.0<br/>Staging"]
+    end
+    
+    LB -->|100% Traffic| BlueApp
+    LB -.Canary Test.-> GreenApp
+    
+    GreenApp -->|All Tests Pass| Blue2["Switch to Green"]
+    Blue2 -->|100% Traffic| GreenApp
+    Blue2 -->|Keep as Backup| BlueApp

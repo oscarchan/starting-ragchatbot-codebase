@@ -1,0 +1,15 @@
+gitGraph
+    commit id: "main"
+    checkout -b develop
+    commit id: "dev-work"
+    checkout -b feature/chat-improvements
+    commit id: "feature-1"
+    commit id: "feature-2"
+    checkout develop
+    merge feature/chat-improvements
+    checkout -b release/1.1.0
+    commit id: "bump-version"
+    checkout main
+    merge release/1.1.0
+    checkout develop
+    merge main

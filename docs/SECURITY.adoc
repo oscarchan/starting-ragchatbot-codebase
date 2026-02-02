@@ -1,0 +1,15 @@
+= Security Guide
+
+== 1. Authentication & Authorization
+
+=== Authentication Flow
+
+mermaid::diagrams/authentication-flow.mmd[]
+
+== 4. Secrets Management
+
+mermaid::diagrams/secrets-management.mmd[]
+
+== 9. Incident Response
+
+mermaid::diagrams/incident-response-flow.mmd[]

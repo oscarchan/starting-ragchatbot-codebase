@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed -->|Threshold exceeded| Open: Failed requests
+    Open -->|Timeout| HalfOpen: Retry window
+    HalfOpen -->|Success| Closed: Healthy
+    HalfOpen -->|Failure| Open: Unhealthy
+    Closed --> Closed: Normal operation

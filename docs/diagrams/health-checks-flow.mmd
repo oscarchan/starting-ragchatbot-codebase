@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant HealthCheck
+    participant DB
+    participant VectorDB
+    participant LLM
+    participant Cache
+    
+    HealthCheck->>DB: Test connection
+    DB-->>HealthCheck: ok
+    HealthCheck->>VectorDB: Test connection
+    VectorDB-->>HealthCheck: ok
+    HealthCheck->>LLM: Test API
+    LLM-->>HealthCheck: ok
+    HealthCheck->>Cache: Test connection
+    Cache-->>HealthCheck: ok
+    HealthCheck-->>HealthCheck: Return 200 OK

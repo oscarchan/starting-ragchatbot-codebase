@@ -1,56 +1,34 @@
-# Course Materials RAG System
+# RAG Chatbot Documentation
 
-A Retrieval-Augmented Generation (RAG) system designed to answer questions about course materials using semantic search and AI-powered responses.
+Welcome to the RAG Chatbot documentation. For comprehensive guides and documentation, please refer to the AsciiDoc files in the `docs/` folder.
 
-## Overview
+## Documentation Index
 
-This application is a full-stack web application that enables users to query course materials and receive intelligent, context-aware responses. It uses ChromaDB for vector storage, Anthropic's Claude for AI generation, and provides a web interface for interaction.
+| Document | Purpose |
+|----------|---------|
+| [SYSTEM_OVERVIEW.adoc](docs/SYSTEM_OVERVIEW.adoc) | High-level overview of the system architecture, components, data models, and use cases |
+| [API.adoc](docs/API.adoc) | Complete REST API documentation with endpoints, request/response examples, and error handling |
+| [DEPLOYMENT_GUIDE.adoc](docs/DEPLOYMENT_GUIDE.adoc) | Deployment architecture, CI/CD pipeline, Docker setup, Kubernetes deployment, and rollback strategies |
+| [OPERATIONS_GUIDE.adoc](docs/OPERATIONS_GUIDE.adoc) | Monitoring, health checks, error handling, performance optimization, scaling, and troubleshooting |
+| [SECURITY.adoc](docs/SECURITY.adoc) | Authentication, authorization, data protection, secrets management, compliance, and incident response |
+| [TESTING.adoc](docs/TESTING.adoc) | Test strategy, unit tests, integration tests, E2E tests, performance testing, and CI/CD execution |
+| [DEVELOPMENT_GUIDE.adoc](docs/DEVELOPMENT_GUIDE.adoc) | Local development setup, Git workflow, code style, debugging, and API testing |
 
+## Quick Start
 
-## Prerequisites
+### For New Team Members
 
-- Python 3.13 or higher
-- uv (Python package manager)
-- An Anthropic API key (for Claude AI)
-- **For Windows**: Use Git Bash to run the application commands - [Download Git for Windows](https://git-scm.com/downloads/win)
+Start with [SYSTEM_OVERVIEW.adoc](docs/SYSTEM_OVERVIEW.adoc) to understand the architecture, then proceed to [DEVELOPMENT_GUIDE.adoc](docs/DEVELOPMENT_GUIDE.adoc) for local setup.
 
-## Installation
+### For API Integration
 
-1. **Install uv** (if not already installed)
-   ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
+See [API.adoc](docs/API.adoc) for complete endpoint documentation with examples.
 
-2. **Install Python dependencies**
-   ```bash
-   uv sync
-   ```
+### For DevOps & Operations
 
-3. **Set up environment variables**
-   
-   Create a `.env` file in the root directory:
-   ```bash
-   ANTHROPIC_API_KEY=your_anthropic_api_key_here
-   ```
+Review [DEPLOYMENT_GUIDE.adoc](docs/DEPLOYMENT_GUIDE.adoc) for deployment and [OPERATIONS_GUIDE.adoc](docs/OPERATIONS_GUIDE.adoc) for operational concerns.
 
-## Running the Application
+### For Security Reviews
 
-### Quick Start
-
-Use the provided shell script:
-```bash
-chmod +x run.sh
-./run.sh
-```
-
-### Manual Start
-
-```bash
-cd backend
-uv run uvicorn app:app --reload --port 8000
-```
-
-The application will be available at:
-- Web Interface: `http://localhost:8000`
-- API Documentation: `http://localhost:8000/docs`
+See [SECURITY.adoc](docs/SECURITY.adoc) for authentication, authorization, and compliance information.
 

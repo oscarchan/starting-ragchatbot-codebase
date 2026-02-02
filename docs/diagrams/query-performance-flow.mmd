@@ -1,0 +1,13 @@
+graph TB
+    Query["Query"]
+    Cache["Cache Check<br/>O(1)"]
+    BloomFilter["Bloom Filter<br/>O(1)"]
+    VectorDB["Vector DB<br/>O(log n)"]
+    Rerank["Rerank<br/>O(k log k)"]
+    
+    Query --> Cache
+    Cache -->|Miss| BloomFilter
+    BloomFilter -->|Likely Hit| VectorDB
+    VectorDB --> Rerank
+    Cache -->|Hit| Result["Result"]
+    Rerank --> Result

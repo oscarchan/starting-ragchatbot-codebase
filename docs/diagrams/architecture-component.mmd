@@ -1,0 +1,30 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#fff','primaryTextColor':'#000','primaryBorderColor':'#000','lineColor':'#000','secondaryColor':'#fff','tertiaryColor':'#fff','fontSize':'16px','fontFamily':'Comic Sans MS, cursive'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
+
+graph LR
+    API["API Layer"]
+    
+    subgraph "Chat Service"
+        Handler["Request Handler"]
+        Manager["Conversation Manager"]
+        Orchestrator["RAG Orchestrator"]
+    end
+    
+    subgraph "RAG Components"
+        Retriever["Document Retriever"]
+        Ranker["Result Ranker"]
+        PromptBuilder["Prompt Builder"]
+    end
+    
+    subgraph "External Services"
+        VectorDB["Vector DB"]
+        LLM["LLM API"]
+    end
+    
+    API -->|Route| Handler
+    Handler -->|Manage State| Manager
+    Manager -->|Orchestrate| Orchestrator
+    Orchestrator -->|Retrieve| Retriever
+    Retriever -->|Query| VectorDB
+    Orchestrator -->|Rank| Ranker
+    Ranker -->|Build Prompt| PromptBuilder
+    PromptBuilder -->|Call| LLM

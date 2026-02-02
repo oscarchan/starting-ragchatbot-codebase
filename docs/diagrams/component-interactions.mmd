@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant User
+    participant API
+    participant Cache
+    participant Chat as Chat Engine
+    participant RAG as RAG Pipeline
+    participant Vector as Vector Store
+    participant VectorDB as Vector Database
+    participant LLM
+    
+    User->>API: POST /chat {message, session_id}
+    API->>Cache: Check cache for similar queries
+    alt Cache Hit
+        Cache-->>API: Return cached result
+    else Cache Miss
+        API->>Chat: Process new query
+        Chat->>RAG: Retrieve context
+        RAG->>Vector: Search for similar docs
+        Vector->>VectorDB: Semantic search
+        VectorDB-->>Vector: Return top-k results
+        Vector-->>RAG: Ranked documents
+        RAG->>LLM: POST with augmented prompt
+        LLM-->>RAG: Generated response
+        RAG-->>Chat: Formatted response
+        Chat->>Cache: Store result
+        Chat-->>API: Response
+    end
+    API-->>User: {response, context}

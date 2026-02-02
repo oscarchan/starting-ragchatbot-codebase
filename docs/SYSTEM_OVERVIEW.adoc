@@ -1,0 +1,324 @@
+= RAG Chatbot - System Overview
+
+== 1. Product Features & Use Cases
+
+=== Major Production Features
+
+* *Retrieval-Augmented Generation (RAG)*: Combines document retrieval with LLM responses
+* *Multi-source Document Ingestion*: Support for various document formats (PDF, TXT, Markdown)
+* *Vector Database Integration*: Efficient semantic search over knowledge base
+* *Conversational Interface*: Multi-turn chat with context awareness
+* *Knowledge Base Management*: CRUD operations for documents and embeddings
+
+=== Primary Use Cases
+
+. *Query Resolution*: Users ask questions answered by retrieving relevant documents
+. *Document Q&A*: Interactive question-answering over uploaded documents
+. *Knowledge Base Search*: Semantic search across organization's documents
+. *Context-Aware Conversation*: Multi-turn conversations with document context
+
+---
+
+== 2. Production Configuration
+
+[cols="1,2,2,1"]
+|===
+| Configuration | Purpose | Usage | Default
+
+| `VECTOR_DB_URL`
+| Connection string for vector database
+| Set in `.env` for production deployments
+| N/A
+
+| `LLM_API_KEY`
+| API key for LLM service
+| Authenticate with LLM provider
+| N/A
+
+| `DOCUMENT_STORAGE_PATH`
+| Local or cloud storage path for documents
+| Configure based on deployment environment
+| `./data/documents`
+
+| `EMBEDDING_MODEL`
+| Model name for generating embeddings
+| Select based on performance/accuracy tradeoff
+| `text-embedding-3-small`
+
+| `CHUNK_SIZE`
+| Size of document chunks for processing
+| Larger = more context, smaller = more precision
+| `1024`
+
+| `CHUNK_OVERLAP`
+| Overlap between chunks for context preservation
+| Percentage of chunk size
+| `20%`
+
+| `MAX_CONTEXT_TOKENS`
+| Maximum tokens for RAG context window
+| Adjust based on LLM limits
+| `4000`
+
+| `RETRIEVAL_TOP_K`
+| Number of top results to retrieve
+| Higher = broader context, slower
+| `5`
+
+| `SIMILARITY_THRESHOLD`
+| Minimum similarity score to include result
+| Filter low-confidence matches
+| `0.7`
+|===
+
+---
+
+== 3. High-Level Architecture
+
+=== C4 Context Diagram
+
+mermaid::diagrams/architecture-context.mmd[]
+
+=== C4 Container Diagram
+
+mermaid::diagrams/architecture-container.mmd[]
+
+=== C4 Component Diagram (Chat Service)
+
+mermaid::diagrams/architecture-component.mmd[]
+
+=== Component Interactions
+
+mermaid::diagrams/component-interactions.mmd[]
+
+---
+
+== 4. Component Summary
+
+[cols="1,2,3,1"]
+|===
+| Component | Purpose | Related Files/Packages | Status
+
+| API Server
+| HTTP endpoint for chat requests, document upload
+| `src/server/api.ts`, `src/routes/`
+| Core
+
+| Chat Engine
+| Manages conversation state and flow
+| `src/services/chatEngine.ts`, `src/models/conversation.ts`
+| Core
+
+| RAG Pipeline
+| Orchestrates retrieval and augmentation
+| `src/services/ragPipeline.ts`, `src/rag/`
+| Core
+
+| Document Processor
+| Chunks and embeds documents
+| `src/services/documentProcessor.ts`, `src/document/`
+| Core
+
+| Vector Store Client
+| Interface to vector database
+| `src/services/vectorStore.ts`, `src/integrations/vectordb/`
+| Core
+
+| LLM Integration
+| Calls and manages LLM responses
+| `src/integrations/llm/`, `src/services/llmClient.ts`
+| Core
+
+| Cache Layer
+| Stores frequently accessed results
+| `src/services/cache.ts`, `src/cache/`
+| Optional
+
+| Authentication
+| User and API key management
+| `src/auth/`, `src/middleware/auth.ts`
+| Core
+
+| Data Models
+| Database schemas and types
+| `src/models/`, `src/types/`
+| Core
+|===
+
+---
+
+== 5. Entry Points & API Documentation
+
+See xref:API.adoc[API.adoc] for comprehensive API documentation
+
+=== Main Entry Points
+
+*Application Start*
+
+File: `src/index.ts` or `src/main.ts`
+
+Initializes server, connects to vector DB and LLM
+
+Environment variables validation
+
+---
+
+== 6. Primary Data Models
+
+=== Core Data Structures
+
+==== Message
+
+[source,typescript]
+----
+interface Message {
+  id: string;
+  conversation_id: string;
+  user_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+  metadata?: Record<string, any>;
+}
+----
+
+==== Conversation
+
+[source,typescript]
+----
+interface Conversation {
+  id: string;
+  user_id: string;
+  title?: string;
+  created_at: Date;
+  updated_at: Date;
+  messages: Message[];
+  metadata?: Record<string, any>;
+}
+----
+
+==== Document
+
+[source,typescript]
+----
+interface Document {
+  id: string;
+  title: string;
+  filename: string;
+  storage_path: string;
+  created_at: Date;
+  updated_at: Date;
+  chunks: DocumentChunk[];
+  metadata?: Record<string, any>;
+}
+----
+
+==== DocumentChunk
+
+[source,typescript]
+----
+interface DocumentChunk {
+  id: string;
+  document_id: string;
+  content: string;
+  embedding: number[];
+  chunk_index: number;
+  created_at: Date;
+  metadata?: Record<string, any>;
+}
+----
+
+==== RetrievalResult
+
+[source,typescript]
+----
+interface RetrievalResult {
+  chunk_id: string;
+  document_id: string;
+  title: string;
+  content: string;
+  similarity_score: number;
+  metadata?: Record<string, any>;
+}
+----
+
+=== Data Model Relationships
+
+[source,mermaid]
+----
+erDiagram
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE {
+        string id
+        string conversation_id
+        string user_id
+        string role
+        string content
+        datetime timestamp
+    }
+    CONVERSATION {
+        string id
+        string user_id
+        string title
+        datetime created_at
+        datetime updated_at
+    }
+    DOCUMENT ||--o{ DOCUMENT_CHUNK : contains
+    DOCUMENT {
+        string id
+        string title
+        string filename
+        string storage_path
+        datetime created_at
+    }
+    DOCUMENT_CHUNK {
+        string id
+        string document_id
+        string content
+        string embedding
+        int chunk_index
+    }
+----
+
+---
+
+== 7. Major Use Case Sequences
+
+=== Use Case 1: User Asks a Question
+
+mermaid::diagrams/usecase-ask-question.mmd[]
+
+=== Use Case 2: Document Ingestion
+
+mermaid::diagrams/usecase-document-ingestion.mmd[]
+
+---
+
+== 8. Technology Stack
+
+* *Runtime*: Node.js / Python
+* *Framework*: Express.js / FastAPI
+* *Vector Database*: Pinecone / Weaviate / Milvus
+* *LLM Provider*: OpenAI / Anthropic / Hugging Face
+* *Embedding Model*: text-embedding-3-small / sentence-transformers
+* *Cache*: Redis
+* *Document Storage*: AWS S3 / Local Filesystem
+* *Database*: PostgreSQL / MongoDB
+* *Authentication*: JWT / API Keys
+
+---
+
+== 9. Related Documentation
+
+* See xref:DEPLOYMENT_GUIDE.adoc[DEPLOYMENT_GUIDE] for environment setup and CI/CD
+* See xref:OPERATIONS_GUIDE.adoc[OPERATIONS_GUIDE] for monitoring and troubleshooting
+* See xref:SECURITY.adoc[SECURITY] for authentication and data protection
+* See xref:TESTING.adoc[TESTING] for test strategy and examples
+* See xref:DEVELOPMENT_GUIDE.adoc[DEVELOPMENT_GUIDE] for local setup
+* See xref:API.adoc[API] for API documentation
+
+---
+
+_Last Updated: 2024_
+
+_Maintained By: Engineering Team_

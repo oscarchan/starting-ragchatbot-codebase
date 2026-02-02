@@ -1,0 +1,32 @@
+erDiagram
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE {
+        string id
+        string conversation_id
+        string user_id
+        string role
+        string content
+        datetime timestamp
+    }
+    CONVERSATION {
+        string id
+        string user_id
+        string title
+        datetime created_at
+        datetime updated_at
+    }
+    DOCUMENT ||--o{ DOCUMENT_CHUNK : contains
+    DOCUMENT {
+        string id
+        string title
+        string filename
+        string storage_path
+        datetime created_at
+    }
+    DOCUMENT_CHUNK {
+        string id
+        string document_id
+        string content
+        string embedding
+        int chunk_index
+    }

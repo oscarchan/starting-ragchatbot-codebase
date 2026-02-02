@@ -1,0 +1,21 @@
+%%{init: {'theme':'dark','themeVariables': { 'background':'#0f172a','primaryColor':'#2563eb','primaryTextColor':'#ffffff','primaryBorderColor':'#334155','lineColor':'#94a3b8','secondaryColor':'#0b1220','tertiaryColor':'#0b1220','fontSize':'16px','fontFamily':'Inter, system-ui, -apple-system, "Segoe UI", Roboto'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
+graph TB
+    User["👤 User<br/>(1) Query"]
+    System["RAG Chatbot System"]
+    LLM["🤖 LLM Provider<br/>(Claude)"]
+    VectorDB["🗄️ Vector Database<br/>(ChromaDB)"]
+    DocStore["📁 Document Store<br/>(Local/S3)"]
+    
+    User -->|1️⃣ Query Input| System
+    System -->|2️⃣ Retrieve History| System
+    System -->|3️⃣ Semantic Search| VectorDB
+    VectorDB -->|4️⃣ Search Results| System
+    System -->|5️⃣ API Call + Context| LLM
+    LLM -->|6️⃣ Generated Response| System
+    System -->|7️⃣ Answer + Sources| User
+    
+    style User fill:#2563eb,stroke:#334155
+    style System fill:#0b1220,stroke:#334155
+    style LLM fill:#0b1220,stroke:#334155
+    style VectorDB fill:#0b1220,stroke:#334155
+    style DocStore fill:#0b1220,stroke:#334155

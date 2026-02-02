@@ -1,0 +1,16 @@
+graph TB
+    Incident["🚨 Security Incident<br/>Detected"]
+    Alert["Alert On-Call<br/>Security Team"]
+    Assess["Assess Severity"]
+    Contain["Contain Impact"]
+    Investigate["Investigate Root Cause"]
+    Remediate["Remediate"]
+    PostMortem["Post-Mortem<br/>Analysis"]
+    
+    Incident --> Alert
+    Alert --> Assess
+    Assess -->|P1-P2| Contain
+    Assess -->|P3-P4| Investigate
+    Contain --> Investigate
+    Investigate --> Remediate
+    Remediate --> PostMortem

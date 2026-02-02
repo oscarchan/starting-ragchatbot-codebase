@@ -1,0 +1,7 @@
+graph LR
+    Stage1["Stage 1<br/>Ramp Up<br/>0-100 VUs<br/>2 min"]
+    Stage2["Stage 2<br/>Steady<br/>100 VUs<br/>5 min"]
+    Stage3["Stage 3<br/>Ramp Down<br/>100-0 VUs<br/>2 min"]
+    
+    Stage1 --> Stage2
+    Stage2 --> Stage3
