@@ -1,3 +1,4 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#fff','primaryTextColor':'#000','primaryBorderColor':'#000','lineColor':'#000','secondaryColor':'#fff','tertiaryColor':'#fff','fontSize':'16px','fontFamily':'Comic Sans MS, cursive'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
 graph LR
     Commit["Code Commit<br/>to main"]
     Test["Run Tests<br/>Unit/Integration"]
@@ -5,7 +6,7 @@ graph LR
     PushStaging["Push to<br/>Staging"]
     DeployStaging["Deploy to<br/>Staging"]
     SmokeTest["Smoke Tests<br/>on Staging"]
-    Approval{["Manual<br/>Approval?"]}
+    Approval["Manual<br/>Approval?"]
     PushProd["Push to<br/>Registry"]
     DeployProd["Deploy to<br/>Production"]
     HealthCheck["Health Checks"]

@@ -146,7 +146,7 @@ All Mermaid diagrams in documentation SHALL use the **handDrawn style** with a c
 Every Mermaid diagram MUST include the following initialization block:
 
 ```mermaid
-%%{init: {'theme':'dark','themeVariables': { 'background':'#0f172a','primaryColor':'#2563eb','primaryTextColor':'#ffffff','primaryBorderColor':'#334155','lineColor':'#94a3b8','secondaryColor':'#0b1220','tertiaryColor':'#0b1220','fontSize':'16px','fontFamily':'Inter, system-ui, -apple-system, "Segoe UI", Roboto'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#fff','primaryTextColor':'#000','primaryBorderColor':'#000','lineColor':'#000','secondaryColor':'#fff','tertiaryColor':'#fff','fontSize':'16px','fontFamily':'Comic Sans MS, cursive'},'flowchart':{'curve':'basis','htmlLabels':false},'look':'handDrawn'}}%%
 ```
 
 ### Diagram Types and Examples
