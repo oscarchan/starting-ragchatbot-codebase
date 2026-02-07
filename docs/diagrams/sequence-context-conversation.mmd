@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+
+sequenceDiagram
+    actor User
+    participant Frontend
+    participant API as FastAPI App
+    participant RAG as RAG System
+    participant Session as Session Manager
+    participant AI as AI Generator
+    participant Claude as Anthropic API
+    
+    Note over User,Claude: First Question
+    User->>Frontend: What is MCP?
+    Frontend->>API: POST /api/query<br/>{query: "What is MCP?"}
+    API->>RAG: query("What is MCP?", None)
+    RAG->>Session: create_session()
+    Session-->>RAG: session_1
+    RAG->>AI: generate_response(query, None, tools)
+    AI->>Claude: Generate answer
+    Claude-->>AI: Answer about MCP
+    RAG->>Session: add_exchange("What is MCP?", answer)
+    RAG-->>API: answer, sources, session_1
+    API-->>Frontend: QueryResponse
+    Frontend->>User: Displays answer
+    
+    Note over User,Claude: Follow-up Question with Context
+    User->>Frontend: What are its main benefits?
+    Frontend->>API: POST /api/query<br/>{query: "What are its benefits?",<br/>session_id: "session_1"}
+    API->>RAG: query("What are its benefits?", "session_1")
+    RAG->>Session: get_conversation_history("session_1")
+    Session-->>RAG: User: What is MCP?<br/>Assistant: [previous answer]
+    
+    RAG->>AI: generate_response(query,<br/>conversation_history, tools)
+    Note over AI,Claude: AI uses context to understand<br/>"its" refers to MCP
+    AI->>Claude: Generate answer with context
+    Claude-->>AI: Answer about MCP benefits
+    RAG->>Session: add_exchange("What are its benefits?", answer)
+    RAG-->>API: answer, sources, session_1
+    API-->>Frontend: QueryResponse
+    Frontend->>User: Displays contextual answer

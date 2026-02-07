@@ -1,0 +1,60 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+
+sequenceDiagram
+    actor User
+    participant Frontend
+    participant API as FastAPI App
+    participant RAG as RAG System
+    participant Session as Session Manager
+    participant Tools as Search Tools
+    participant AI as AI Generator
+    participant Vector as Vector Store
+    participant DB as ChromaDB
+    participant Claude as Anthropic API
+    
+    User->>Frontend: Enters question
+    Frontend->>API: POST /api/query<br/>{query, session_id}
+    
+    API->>RAG: query(question, session_id)
+    
+    alt New Session
+        RAG->>Session: create_session()
+        Session-->>RAG: session_id
+    end
+    
+    RAG->>Session: get_conversation_history(session_id)
+    Session-->>RAG: previous messages
+    
+    RAG->>AI: generate_response(query, history, tools)
+    AI->>Claude: messages.create(with tools)
+    Claude-->>AI: response with tool_use
+    
+    AI->>Tools: execute_tool(search_course_content)
+    Tools->>Vector: search(query, filters)
+    Vector->>DB: query(embeddings, filters)
+    DB-->>Vector: matching chunks
+    Vector-->>Tools: SearchResults
+    Tools-->>AI: formatted results
+    
+    AI->>Claude: messages.create(with tool results)
+    Claude-->>AI: final answer
+    AI-->>RAG: generated answer
+    
+    RAG->>Tools: get_last_sources()
+    Tools-->>RAG: source citations
+    
+    RAG->>Session: add_exchange(query, answer)
+    
+    RAG-->>API: answer, sources
+    API-->>Frontend: QueryResponse{answer, sources, session_id}
+    Frontend->>User: Displays answer with sources

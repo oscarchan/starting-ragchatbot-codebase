@@ -1,0 +1,51 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+    %% primaryColor: '#fff'
+    %% primaryTextColor: '#000'
+    %% primaryBorderColor: '#000'
+    %% lineColor: '#000'
+    %% secondaryColor: '#fff'
+    %% tertiaryColor: '#fff'
+    %% mainBkg: '#fff'
+    %% clusterBkg: '#fff'
+    %% edgeLabelBackground: '#fff'
+    %% nodeBorder: '#000'
+    %% clusterBorder: '#000'
+
+
+graph TB
+    user[End User x]
+    
+    subgraph rag_system[Course Materials RAG System]
+        frontend[Web Frontend<br/>HTML/CSS/JavaScript<br/>Chat interface]
+        backend[FastAPI Backend<br/>Python<br/>API & RAG orchestration]
+        chromadb[(ChromaDB<br/>Vector Database<br/>Embeddings & metadata)]
+    end
+    
+    anthropic[Anthropic Claude API<br/>AI Generation]
+    transformers[Sentence Transformers<br/>Embedding Generation]
+    
+    user -->|1. Interacts via browser| frontend
+    frontend -->|2. HTTP/REST API<br/>JSON| backend
+    backend -->|3. Stores/queries<br/>Embeddings| chromadb
+    backend -->|4. Generates<br/>AI responses| anthropic
+    backend -->|5. Generates<br/>embeddings| transformers
+    
+    classDef person fill:#b3d9ff,stroke:#c0d8f0,color:#000
+    classDef container fill:#d9ebff,stroke:#c0d8f0,color:#000
+    classDef database fill:#cce5ff,stroke:#c0d8f0,color:#000
+    classDef external fill:#e8e8e8,stroke:#ddd,color:#000
+    
+    class user person
+    class frontend,backend container
+    class chromadb database
+    class anthropic,transformers external

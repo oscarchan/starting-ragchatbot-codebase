@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+
+sequenceDiagram
+    actor User
+    participant AI as AI Generator
+    participant Tools as Search Tools
+    participant Vector as Vector Store
+    participant Catalog as Catalog Collection
+    participant Content as Content Collection
+    participant Claude as Anthropic API
+    
+    User->>AI: What is covered in lesson 5<br/>of the MCP course?
+    AI->>Claude: Generate response with tools
+    
+    Note over Claude: Analyzes query, decides to use<br/>search_course_content tool with<br/>course_name and lesson_number
+    
+    Claude-->>AI: tool_use request<br/>{name: "search_course_content",<br/>query: "covered topics",<br/>course_name: "MCP",<br/>lesson_number: 5}
+    
+    AI->>Tools: execute_tool(search_course_content,<br/>query="covered topics",<br/>course_name="MCP",<br/>lesson_number=5)
+    
+    Tools->>Vector: search(query="covered topics",<br/>course_name="MCP",<br/>lesson_number=5)
+    
+    Note over Vector: Step 1: Resolve course name
+    Vector->>Catalog: query(query_texts=["MCP"], n_results=1)
+    Catalog-->>Vector: Best match:<br/>"MCP: Build Rich-Context AI Apps..."
+    
+    Note over Vector: Step 2: Build filter
+    Vector->>Vector: build_filter(course_title=<br/>"MCP: Build Rich-Context...",<br/>lesson_number=5)
+    
+    Note over Vector: Step 3: Search content
+    Vector->>Content: query(query_texts=["covered topics"],<br/>where={course_title AND lesson_number},<br/>n_results=5)
+    Content-->>Vector: Matching chunks from lesson 5
+    
+    Vector-->>Tools: SearchResults(documents, metadata)
+    Tools->>Tools: format_results()<br/>Extract sources
+    Tools-->>AI: Formatted text with sources
+    
+    AI->>Claude: messages.create(with tool results)
+    Claude-->>AI: Final answer synthesizing<br/>lesson 5 content
+    AI-->>User: Answer about lesson 5 topics<br/>with source citations

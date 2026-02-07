@@ -1,0 +1,51 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+
+sequenceDiagram
+    participant App as FastAPI App
+    participant RAG as RAG System
+    participant DocProc as Document Processor
+    participant Vector as Vector Store
+    participant Catalog as Catalog Collection
+    participant Content as Content Collection
+    
+    Note over App: Application Startup
+    App->>App: startup_event()
+    App->>RAG: add_course_folder("../docs")
+    
+    Note over RAG: Check existing courses
+    RAG->>Vector: get_existing_course_titles()
+    Vector->>Catalog: get() all courses
+    Catalog-->>Vector: existing course titles
+    Vector-->>RAG: Set of existing titles
+    
+    loop For each file in docs folder
+        RAG->>DocProc: process_course_document(file_path)
+        DocProc->>DocProc: Parse course metadata<br/>(title, instructor, lessons)
+        DocProc->>DocProc: Chunk course content<br/>(size=800, overlap=100)
+        DocProc-->>RAG: Course, CourseChunks[]
+        
+        alt Course is new
+            RAG->>Vector: add_course_metadata(course)
+            Vector->>Catalog: add(course_title, metadata)
+            
+            RAG->>Vector: add_course_content(chunks)
+            Vector->>Content: add(chunks with embeddings)
+            
+            Note over RAG: Course loaded successfully
+        else Course already exists
+            Note over RAG: Skip duplicate course
+        end
+    end
+    
+    RAG-->>App: (total_courses, total_chunks)
+    App->>App: Log: "Loaded X courses with Y chunks"

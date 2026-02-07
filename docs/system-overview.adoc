@@ -1,0 +1,483 @@
+= Course Materials RAG System - System Overview
+:toc:
+:toc-title: Table of Contents
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+== Introduction
+
+The Course Materials RAG System is a full-stack web application that enables users to ask questions about course materials and receive intelligent, context-aware responses powered by Retrieval-Augmented Generation (RAG) technology.
+
+=== Document Purpose
+
+This document provides a comprehensive overview of the system architecture, components, and workflows for new engineering team members to quickly understand how the system works at a high level.
+
+== Major Use Cases and Product Features
+
+=== Primary Use Cases
+
+==== UC-1: Query Course Materials
+*User Story*: As a learner, I want to ask questions about course content in natural language, so that I can quickly find information without reading through entire course materials.
+
+*Example*: "What is MCP?" → System searches course content and provides an AI-generated answer with citations from relevant courses and lessons.
+
+==== UC-2: Browse Course Catalog
+*User Story*: As a learner, I want to see what courses are available in the system, so that I can understand the scope of knowledge I can query.
+
+*Example*: User opens the application → System displays "4 courses available" with titles like "MCP: Build Rich-Context AI Apps with Anthropic" and "Introduction to RAG Systems".
+
+==== UC-3: Context-Aware Conversations
+*User Story*: As a learner, I want to ask follow-up questions without repeating context, so that I can have natural conversations about topics I'm learning.
+
+*Example*: 
+- First question: "What is MCP?"
+- Follow-up: "What are its main benefits?" → System understands "its" refers to MCP from the previous question.
+
+==== UC-4: Search Course Content with Filters
+*User Story*: As a learner, I want to search for information within a specific course or lesson, so that I can find precise answers without sifting through unrelated content.
+
+*Example*: "What is covered in lesson 5 of the MCP course?" → System automatically filters search to only that course and lesson.
+
+=== Major Product Features
+
+* *Natural Language Interface*: Ask questions in plain English without needing to know specific search syntax
+* *Semantic Search*: Finds relevant information even when exact keywords don't match
+* *Multi-Turn Conversations*: Maintains conversation context across multiple questions
+* *Source Attribution*: Every answer includes citations showing which courses and lessons the information came from
+* *Course Discovery*: Browse available courses and instructors before querying
+* *Intelligent Course Matching*: Fuzzy matching of course names (e.g., "MCP" matches "MCP: Build Rich-Context AI Apps with Anthropic")
+* *Lesson-Level Filtering*: Search within specific lessons for granular information retrieval
+* *AI-Powered Tool Use*: Claude AI automatically determines when and how to search based on user questions
+
+== High-Level Architecture
+
+=== Architecture Overview
+
+The system follows a three-tier architecture:
+
+* *Presentation Layer*: Static web frontend (HTML/CSS/JavaScript)
+* *Application Layer*: FastAPI backend with RAG orchestration
+* *Data Layer*: ChromaDB vector database for embeddings and metadata
+
+See the architecture diagrams for visual representation:
+
+* link:diagrams/c4-context-diagram.mmd[C4 Context Diagram]
+* link:diagrams/c4-container-diagram.mmd[C4 Container Diagram]
+* link:diagrams/c4-component-diagram.mmd[C4 Component Diagram]
+
+=== C4 Context Diagram
+
+[mermaid]
+....
+include::diagrams/c4-context-diagram.mmd[]
+....
+
+=== C4 Container Diagram
+
+[mermaid]
+....
+include::diagrams/c4-container-diagram.mmd[]
+....
+
+=== C4 Component Diagram
+
+[mermaid]
+....
+include::diagrams/c4-component-diagram.mmd[]
+....
+
+== System Components
+
+=== Component Summary Table
+
+[cols="1,2,2,1",options="header"]
+|===
+|Component Name
+|Primary Purpose
+|Related Files/Packages
+|Type
+
+|Web Frontend
+|User interface for chat interactions and course browsing
+|`frontend/index.html`, `frontend/script.js`, `frontend/style.css`
+|Presentation
+
+|FastAPI Application
+|REST API server and request routing
+|`backend/app.py`
+|Application
+
+|RAG System
+|Orchestrates the RAG workflow (document processing, search, AI generation)
+|`backend/rag_system.py`
+|Application
+
+|Document Processor
+|Extracts course metadata and chunks text for embedding
+|`backend/document_processor.py`
+|Application
+
+|Vector Store
+|Manages embeddings, semantic search, and metadata storage
+|`backend/vector_store.py`
+|Data Access
+
+|AI Generator
+|Interfaces with Anthropic Claude API for response generation
+|`backend/ai_generator.py`
+|Application
+
+|Session Manager
+|Manages conversation state and history
+|`backend/session_manager.py`
+|Application
+
+|Search Tools
+|Provides tool-based search capabilities for AI agent
+|`backend/search_tools.py`
+|Application
+
+|Configuration
+|Centralized configuration management
+|`backend/config.py`
+|Infrastructure
+
+|Data Models
+|Pydantic models for type safety and validation
+|`backend/models.py`
+|Domain
+
+|ChromaDB
+|Vector database for storing embeddings and metadata
+|External dependency (persistent storage in `./chroma_db`)
+|External System
+
+|Anthropic Claude API
+|Large language model for generating answers
+|External API service
+|External System
+
+|Sentence Transformers
+|Generates embeddings for semantic search
+|External library (`all-MiniLM-L6-v2` model)
+|External System
+|===
+
+=== Component Interaction Details
+
+==== Frontend → Backend Communication
+* Protocol: HTTP/REST
+* Format: JSON
+* Endpoints: `/api/query`, `/api/courses`
+* Authentication: None (currently)
+
+==== Backend → ChromaDB
+* Interface: ChromaDB Python Client
+* Operations: Query, Add, Get collections
+* Collections: `course_catalog`, `course_content`
+
+==== Backend → Anthropic API
+* Protocol: HTTPS/REST
+* SDK: Anthropic Python SDK
+* Features: Tool calling, conversation history
+
+==== AI → Search Tools
+* Pattern: Tool calling (function calling)
+* Protocol: In-process function invocation
+* Tools: `search_course_content`
+
+== Entry Points and API Documentation
+
+=== Application Entry Points
+
+==== Backend Entry Point
+* *File*: `backend/app.py`
+* *Command*: `uvicorn app:app --reload --port 8000`
+* *Description*: Starts the FastAPI server
+
+==== Frontend Entry Point
+* *File*: `frontend/index.html`
+* *Access*: `http://localhost:8000/`
+* *Description*: Served as static file by FastAPI
+
+=== API Specification
+
+For detailed API documentation, see: link:api-specification.adoc[API Specification Document]
+
+==== Summary of Endpoints
+
+[cols="1,1,2,1",options="header"]
+|===
+|Endpoint
+|Method
+|Purpose
+|Response Model
+
+|`/api/query`
+|POST
+|Process user query and return AI-generated answer
+|`QueryResponse`
+
+|`/api/courses`
+|GET
+|Retrieve course statistics and catalog
+|`CourseStats`
+
+|`/`
+|GET
+|Serve frontend application
+|HTML
+|===
+
+== Data Models
+
+=== Primary Data Models
+
+==== Course
+Represents a complete course with its metadata and lessons.
+
+[source,python]
+----
+class Course(BaseModel):
+    title: str                          # Full course title (unique identifier)
+    course_link: Optional[str] = None   # URL to course
+    instructor: Optional[str] = None    # Instructor name
+    lessons: List[Lesson] = []          # List of lessons
+----
+
+*Usage*: Created by DocumentProcessor when processing course files, stored in ChromaDB catalog collection.
+
+==== Lesson
+Represents a lesson within a course.
+
+[source,python]
+----
+class Lesson(BaseModel):
+    lesson_number: int                  # Sequential number (1, 2, 3, ...)
+    title: str                          # Lesson title
+    lesson_link: Optional[str] = None   # URL to lesson
+----
+
+*Usage*: Nested within Course objects, extracted from course document headers.
+
+==== CourseChunk
+Represents a text chunk for vector storage.
+
+[source,python]
+----
+class CourseChunk(BaseModel):
+    content: str                        # Text content
+    course_title: str                   # Parent course
+    lesson_number: Optional[int] = None # Parent lesson
+    chunk_index: int                    # Position in document
+----
+
+*Usage*: Created by DocumentProcessor, stored in ChromaDB content collection with embeddings.
+
+==== QueryRequest
+API request model for queries.
+
+[source,python]
+----
+class QueryRequest(BaseModel):
+    query: str                          # User's question
+    session_id: Optional[str] = None    # Session identifier
+----
+
+*Usage*: FastAPI endpoint request validation.
+
+==== QueryResponse
+API response model for queries.
+
+[source,python]
+----
+class QueryResponse(BaseModel):
+    answer: str                         # AI-generated answer
+    sources: List[str]                  # Source citations
+    session_id: str                     # Session identifier
+----
+
+*Usage*: FastAPI endpoint response format.
+
+==== CourseStats
+API response model for course statistics.
+
+[source,python]
+----
+class CourseStats(BaseModel):
+    total_courses: int                  # Number of courses
+    course_titles: List[str]            # List of course titles
+----
+
+*Usage*: FastAPI `/api/courses` endpoint response.
+
+=== Data Storage
+
+==== ChromaDB Collections
+
+===== course_catalog Collection
+* *Purpose*: Store course metadata for semantic course name matching
+* *Documents*: Course titles
+* *Metadata*: Course title, instructor, lessons (JSON)
+* *Embeddings*: Generated from course titles
+
+===== course_content Collection
+* *Purpose*: Store course content chunks for semantic search
+* *Documents*: Text chunks from course materials
+* *Metadata*: `course_title`, `lesson_number`, `chunk_index`
+* *Embeddings*: Generated from chunk content
+
+==== Session Storage
+* *Type*: In-memory dictionary
+* *Structure*: `Dict[session_id, List[Message]]`
+* *Persistence*: None (sessions lost on restart)
+
+== Sequence Diagrams
+
+=== UC-1: Query Course Materials
+
+[mermaid]
+....
+include::diagrams/sequence-query-course.mmd[]
+....
+
+=== UC-3: Context-Aware Conversation
+
+[mermaid]
+....
+include::diagrams/sequence-context-conversation.mmd[]
+....
+
+=== UC-4: Search with Filters (AI Tool Use)
+
+[mermaid]
+....
+include::diagrams/sequence-tool-search.mmd[]
+....
+
+=== System Startup: Load Course Documents
+
+[mermaid]
+....
+include::diagrams/sequence-startup-load.mmd[]
+....
+
+== Configuration
+
+=== Environment Variables
+
+[cols="1,2,1",options="header"]
+|===
+|Variable
+|Purpose
+|Required
+
+|`ANTHROPIC_API_KEY`
+|API key for Claude AI
+|Yes
+
+|===
+
+=== Configuration Parameters
+
+Located in `backend/config.py`:
+
+[cols="1,2,1",options="header"]
+|===
+|Parameter
+|Description
+|Default Value
+
+|`ANTHROPIC_MODEL`
+|Claude model version
+|`claude-sonnet-4-20250514`
+
+|`EMBEDDING_MODEL`
+|Sentence transformer model
+|`all-MiniLM-L6-v2`
+
+|`CHUNK_SIZE`
+|Text chunk size in characters
+|`800`
+
+|`CHUNK_OVERLAP`
+|Overlap between chunks
+|`100`
+
+|`MAX_RESULTS`
+|Maximum search results
+|`5`
+
+|`MAX_HISTORY`
+|Conversation messages to remember
+|`2`
+
+|`CHROMA_PATH`
+|ChromaDB storage location
+|`./chroma_db`
+|===
+
+== Technology Stack
+
+=== Backend Technologies
+* *Python 3.13*: Programming language
+* *FastAPI*: Web framework
+* *Pydantic*: Data validation
+* *ChromaDB*: Vector database
+* *Sentence Transformers*: Embedding generation
+* *Anthropic SDK*: Claude API client
+* *Uvicorn*: ASGI server
+
+=== Frontend Technologies
+* *HTML5*: Markup
+* *CSS3*: Styling
+* *Vanilla JavaScript*: Client-side logic
+* *Marked.js*: Markdown rendering
+
+=== External Services
+* *Anthropic Claude API*: AI generation
+* *Hugging Face*: Embedding models
+
+== Deployment
+
+=== Prerequisites
+* Python 3.13 or higher
+* uv package manager
+* Anthropic API key
+
+=== Quick Start
+[source,bash]
+----
+# Install dependencies
+uv sync
+
+# Set environment variables
+export ANTHROPIC_API_KEY=your_key_here
+
+# Run application
+./run.sh
+----
+
+=== Access Points
+* Web UI: `http://localhost:8000`
+* API Docs: `http://localhost:8000/docs`
+
+== Appendix
+
+=== Related Documentation
+* link:api-specification.adoc[API Specification]
+* link:diagrams/c4-context-diagram.mmd[C4 Context Diagram]
+* link:diagrams/c4-container-diagram.mmd[C4 Container Diagram]
+* link:diagrams/c4-component-diagram.mmd[C4 Component Diagram]
+* link:diagrams/sequence-query-course.mmd[Query Sequence Diagram]
+* link:diagrams/sequence-context-conversation.mmd[Context Conversation Sequence]
+* link:diagrams/sequence-tool-search.mmd[Tool Search Sequence]
+* link:diagrams/sequence-startup-load.mmd[Startup Sequence]
+
+=== Document Metadata
+* *Version*: 1.0
+* *Last Updated*: February 2, 2026
+* *Author*: Engineering Team
+* *Target Audience*: Senior Engineers (Onboarding)

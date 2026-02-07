@@ -1,0 +1,55 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    frontend[Web Frontend<br/>HTML/JS]
+    
+    subgraph backend[FastAPI Backend]
+        api[FastAPI App<br/>app.py<br/>REST endpoints]
+        rag[RAG System<br/>rag_system.py<br/>Orchestrator]
+        docproc[Document Processor<br/>document_processor.py<br/>Parse & chunk docs]
+        vectorstore[Vector Store<br/>vector_store.py<br/>Manage embeddings]
+        aigen[AI Generator<br/>ai_generator.py<br/>Claude interface]
+        session[Session Manager<br/>session_manager.py<br/>Conversation history]
+        tools[Search Tools<br/>search_tools.py<br/>Tool definitions]
+        config[Config<br/>config.py<br/>Settings]
+        models[Models<br/>models.py<br/>Data schemas]
+    end
+    
+    chromadb[(ChromaDB<br/>Vector DB)]
+    anthropic[Anthropic API]
+    
+    frontend -->|1. POST /api/query<br/>GET /api/courses| api
+    api -->|2. Process request| rag
+    rag -->|3. Parse documents| docproc
+    rag -->|4. Query vectors| vectorstore
+    rag -->|5. Generate response| aigen
+    rag -->|6. Track history| session
+    rag -->|7. Use search tools| tools
+    
+    api -->|Uses| config
+    api -->|Uses| models
+    docproc -->|Uses| models
+    vectorstore -->|Uses| models
+    
+    vectorstore -->|8. Store/retrieve| chromadb
+    aigen -->|9. Call API| anthropic
+    tools -->|10. Access vectors| vectorstore
+    
+    classDef container fill:#d9ebff,stroke:#c0d8f0,color:#000
+    classDef component fill:#e6f2ff,stroke:#c0d8f0,color:#000
+    classDef database fill:#cce5ff,stroke:#c0d8f0,color:#000
+    classDef external fill:#e8e8e8,stroke:#ddd,color:#000
+    
+    class frontend container
+    class api,rag,docproc,vectorstore,aigen,session,tools,config,models component
+    class chromadb database
+    class anthropic external

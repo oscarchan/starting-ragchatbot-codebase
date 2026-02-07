@@ -1,0 +1,34 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+
+graph TB
+    subgraph external[External Systems]
+        anthropic[Anthropic Claude API<br/>AI Response Generation]
+        huggingface[Hugging Face<br/>Embedding Models]
+    end
+    
+    user[End User<br/>Asks questions about<br/>course materials]
+    
+    system[Course Materials RAG System<br/>Provides AI-powered answers<br/>to course-related questions]
+    
+    user -->|1. Asks questions| system
+    system -->|4. Provides answers<br/>with sources| user
+    system -->|2. Uses for AI generation| anthropic
+    system -->|3. Downloads embedding models| huggingface
+    
+    classDef person fill:#b3d9ff,stroke:#c0d8f0,color:#000
+    classDef system fill:#d9ebff,stroke:#c0d8f0,color:#000
+    classDef external fill:#e8e8e8,stroke:#ddd,color:#000
+    
+    class user person
+    class system system
+    class anthropic,huggingface external
