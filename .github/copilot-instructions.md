@@ -4,7 +4,13 @@
 
 ### Document Organization
 
-- All documents (requirements, design, implementation plans, etc.) should be stored under the `/docs` folder
+- All documents should be stored under the `/docs` folder using the following structure:
+  - `docs/requirements/` — requirements documents
+  - `docs/designs/` — design documents
+  - `docs/adr/` — architecture decision records
+  - `docs/implementation/` — implementation plans
+  - `docs/api/` — API specifications
+  - `docs/data-model/` — data model documents
 - API specifications should always have their own dedicated files
 - All diagrams should be Mermaid diagrams and stored in their own separate files
 
