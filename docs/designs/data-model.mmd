@@ -1,0 +1,56 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+classDiagram
+    class Course {
+        +String title
+        +String course_link
+        +String instructor
+        +List~Lesson~ lessons
+    }
+    class Lesson {
+        +int lesson_number
+        +String title
+        +String lesson_link
+    }
+    class CourseChunk {
+        +String content
+        +String course_title
+        +int lesson_number
+        +int chunk_index
+    }
+    class Message {
+        +String role
+        +String content
+    }
+    class SearchResults {
+        +List~String~ documents
+        +List~Dict~ metadata
+        +List~float~ distances
+        +String error
+        +from_chroma(Dict) SearchResults
+        +empty(String) SearchResults
+        +is_empty() bool
+    }
+    class QueryRequest {
+        +String query
+        +String session_id
+    }
+    class QueryResponse {
+        +String answer
+        +List~String~ sources
+        +String session_id
+    }
+    class CourseStats {
+        +int total_courses
+        +List~String~ course_titles
+    }
+
+    Course "1" --> "*" Lesson : contains
+    Course "1" --> "*" CourseChunk : chunked into
+    CourseChunk "*" --> "1" Course : belongs to

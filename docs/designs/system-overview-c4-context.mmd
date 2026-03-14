@@ -1,0 +1,27 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    User["<b>User</b><br/>(Course Learner / Instructor)"]
+    System["<b>Course Materials<br/>RAG System</b><br/>(Web Application)"]
+    Anthropic["<b>Anthropic Claude API</b><br/>(External LLM Service)"]
+    CourseDocs["<b>Course Documents</b><br/>(Text Files on Disk)"]
+
+    User -- "Asks questions about<br/>course materials via browser" --> System
+    System -- "Returns AI-generated<br/>answers with sources" --> User
+    System -- "Sends prompts &amp;<br/>tool calls" --> Anthropic
+    Anthropic -- "Returns generated<br/>responses" --> System
+    System -- "Reads &amp; processes<br/>on startup" --> CourseDocs
+
+    style User fill:#08427B,color:#fff,stroke:#073B6F
+    style System fill:#1168BD,color:#fff,stroke:#0E5CA8
+    style Anthropic fill:#999,color:#fff,stroke:#888
+    style CourseDocs fill:#999,color:#fff,stroke:#888

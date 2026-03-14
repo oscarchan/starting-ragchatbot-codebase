@@ -1,0 +1,47 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    participant U as User (Browser)
+    participant FE as Frontend (script.js)
+    participant API as FastAPI Server (app.py)
+    participant RAG as RAG Orchestrator
+    participant SM as Session Manager
+    participant AI as AI Generator
+    participant Claude as Anthropic Claude API
+    participant TM as Tool Manager
+    participant ST as Course Search Tool
+    participant VS as Vector Store (ChromaDB)
+
+    U->>FE: Types question & hits Enter
+    FE->>API: POST /api/query {query, session_id}
+    API->>RAG: query(query, session_id)
+    RAG->>SM: get_conversation_history(session_id)
+    SM-->>RAG: conversation history (or None)
+    RAG->>AI: generate_response(query, history, tools, tool_manager)
+    AI->>Claude: messages.create(messages, system, tools)
+    Claude-->>AI: Response with tool_use (search_course_content)
+    AI->>TM: execute_tool("search_course_content", {query, course_name})
+    TM->>ST: execute(query, course_name)
+    ST->>VS: search(query, course_name)
+    VS->>VS: _resolve_course_name (semantic match)
+    VS->>VS: query course_content collection
+    VS-->>ST: SearchResults
+    ST-->>TM: Formatted results string
+    TM-->>AI: Tool result
+    AI->>Claude: messages.create(messages + tool_results)
+    Claude-->>AI: Final text response
+    AI-->>RAG: response text
+    RAG->>TM: get_last_sources()
+    TM-->>RAG: source list
+    RAG->>TM: reset_sources()
+    RAG->>SM: add_exchange(session_id, query, response)
+    RAG-->>API: (response, sources)
+    API-->>FE: QueryResponse {answer, sources, session_id}
+    FE->>FE: Render markdown, show sources
+    FE-->>U: Display answer in chat

@@ -1,0 +1,175 @@
+= API Specification
+:toc: left
+:toclevels: 3
+:sectnums:
+
+== Overview
+
+The Course Materials RAG System exposes a REST API via FastAPI, served by Uvicorn on port `8000`. All API endpoints are prefixed with `/api`. The frontend is served as static files from the root path `/`.
+
+Base URL: `http://localhost:8000`
+
+== Endpoints
+
+=== POST /api/query
+
+Processes a natural language query against the course materials knowledge base using RAG (Retrieval-Augmented Generation).
+
+==== Request
+
+[cols="1,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `query`
+| `string`
+| Yes
+| The user's natural language question about course materials.
+
+| `session_id`
+| `string`
+| No
+| Session identifier for conversation continuity. If omitted, a new session is created automatically.
+|===
+
+.Example Request
+[source,json]
+----
+{
+  "query": "What is covered in lesson 5 of the MCP course?",
+  "session_id": "session_1"
+}
+----
+
+==== Response (200 OK)
+
+[cols="1,1,3", options="header"]
+|===
+| Field | Type | Description
+
+| `answer`
+| `string`
+| AI-generated answer (may contain markdown formatting).
+
+| `sources`
+| `string[]`
+| List of source references in the format `"Course Title - Lesson N"`. Empty if no tool search was performed.
+
+| `session_id`
+| `string`
+| The session ID (returned so the client can use it for follow-up queries).
+|===
+
+.Example Response
+[source,json]
+----
+{
+  "answer": "Lesson 5 of the MCP course covers advanced tool integration patterns...",
+  "sources": [
+    "MCP: Build Rich-Context AI Apps with Anthropic - Lesson 5",
+    "MCP: Build Rich-Context AI Apps with Anthropic - Lesson 4"
+  ],
+  "session_id": "session_1"
+}
+----
+
+==== Error Response (500)
+
+[source,json]
+----
+{
+  "detail": "Error message describing what went wrong"
+}
+----
+
+=== GET /api/courses
+
+Returns statistics about the currently loaded course catalog.
+
+==== Request
+
+No parameters required.
+
+==== Response (200 OK)
+
+[cols="1,1,3", options="header"]
+|===
+| Field | Type | Description
+
+| `total_courses`
+| `integer`
+| Total number of courses loaded in the vector store.
+
+| `course_titles`
+| `string[]`
+| List of all course titles currently available.
+|===
+
+.Example Response
+[source,json]
+----
+{
+  "total_courses": 4,
+  "course_titles": [
+    "MCP: Build Rich-Context AI Apps with Anthropic",
+    "Introduction to RAG Systems",
+    "Building Chatbots with Python",
+    "Advanced AI Patterns"
+  ]
+}
+----
+
+==== Error Response (500)
+
+[source,json]
+----
+{
+  "detail": "Error message describing what went wrong"
+}
+----
+
+== Static File Serving
+
+The FastAPI server also mounts the `frontend/` directory at the root path `/`, serving the single-page application. The `index.html` file is served for the root URL.
+
+[cols="1,3", options="header"]
+|===
+| Path | Description
+
+| `GET /`
+| Serves `frontend/index.html` (the chat UI).
+
+| `GET /script.js`
+| Serves the frontend JavaScript.
+
+| `GET /style.css`
+| Serves the frontend stylesheet.
+|===
+
+== Tool Definition (Internal — Claude Tool Calling)
+
+The system registers one tool with the Anthropic Claude API for tool-calling. This is not a user-facing API endpoint, but an internal tool definition used by the LLM.
+
+=== search_course_content
+
+[cols="1,1,1,3", options="header"]
+|===
+| Parameter | Type | Required | Description
+
+| `query`
+| `string`
+| Yes
+| What to search for in the course content.
+
+| `course_name`
+| `string`
+| No
+| Course title filter (supports partial/semantic matching, e.g., "MCP", "Introduction").
+
+| `lesson_number`
+| `integer`
+| No
+| Specific lesson number to search within (e.g., 1, 2, 3).
+|===
+
+This tool is invoked by Claude autonomously when it determines a course-content search is needed to answer the user's question. The tool searches ChromaDB and returns formatted text results that Claude uses to formulate its final answer.

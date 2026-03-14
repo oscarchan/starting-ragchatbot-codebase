@@ -1,0 +1,275 @@
+= Data Model Documentation
+:toc: left
+:toclevels: 3
+:sectnums:
+
+== Overview
+
+The Course Materials RAG System uses Pydantic `BaseModel` classes for structured, validated data and Python `dataclass` instances for lightweight internal objects. Models are defined across two files: `backend/models.py` (domain models) and `backend/vector_store.py` (search result container).
+
+== Domain Models (`backend/models.py`)
+
+=== Course
+
+Represents a complete course with its metadata and lessons.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `title`
+| `str`
+| Yes
+| Full course title. Also used as the unique identifier in ChromaDB.
+
+| `course_link`
+| `str`
+| No
+| URL link to the course (e.g., an external platform).
+
+| `instructor`
+| `str`
+| No
+| Name of the course instructor.
+
+| `lessons`
+| `List[Lesson]`
+| No (default: `[]`)
+| Ordered list of lessons within this course.
+|===
+
+=== Lesson
+
+Represents a single lesson within a course.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `lesson_number`
+| `int`
+| Yes
+| Sequential lesson number (1, 2, 3, etc.).
+
+| `title`
+| `str`
+| Yes
+| Lesson title as extracted from the document.
+
+| `lesson_link`
+| `str`
+| No
+| URL link to the specific lesson.
+|===
+
+=== CourseChunk
+
+Represents a text chunk from a course, ready for vector storage. Created by the Document Processor during ingestion.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `content`
+| `str`
+| Yes
+| The actual text content of the chunk (may include a lesson-context prefix).
+
+| `course_title`
+| `str`
+| Yes
+| Title of the course this chunk belongs to. Used for filtering in ChromaDB.
+
+| `lesson_number`
+| `int`
+| No
+| Lesson number this chunk originates from. `None` if the document has no lesson structure.
+
+| `chunk_index`
+| `int`
+| Yes
+| Zero-based position of this chunk within the entire course document. Used to generate unique ChromaDB IDs.
+|===
+
+== Search Models (`backend/vector_store.py`)
+
+=== SearchResults
+
+A dataclass container for search results returned by ChromaDB queries.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `documents`
+| `List[str]`
+| Yes
+| List of matched document text snippets.
+
+| `metadata`
+| `List[Dict[str, Any]]`
+| Yes
+| List of metadata dictionaries corresponding to each document (contains `course_title`, `lesson_number`, `chunk_index`).
+
+| `distances`
+| `List[float]`
+| Yes
+| Similarity distances for each result (lower = more similar).
+
+| `error`
+| `str`
+| No (default: `None`)
+| Error message if the search failed.
+|===
+
+.Factory Methods
+[cols="1,3"]
+|===
+| Method | Description
+
+| `from_chroma(chroma_results)`
+| Creates a `SearchResults` instance from raw ChromaDB query output.
+
+| `empty(error_msg)`
+| Creates an empty result set with an error message.
+|===
+
+== Session Models (`backend/session_manager.py`)
+
+=== Message
+
+A dataclass representing a single message in a conversation session.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `role`
+| `str`
+| Yes
+| Either `"user"` or `"assistant"`.
+
+| `content`
+| `str`
+| Yes
+| The message text content.
+|===
+
+== API Request/Response Models (`backend/app.py`)
+
+=== QueryRequest
+
+Pydantic model for the `POST /api/query` request body.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `query`
+| `str`
+| Yes
+| The user's natural language question.
+
+| `session_id`
+| `str`
+| No
+| Session identifier for conversation continuity.
+|===
+
+=== QueryResponse
+
+Pydantic model for the `POST /api/query` response body.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `answer`
+| `str`
+| Yes
+| AI-generated answer text (may contain markdown).
+
+| `sources`
+| `List[str]`
+| Yes
+| Source references (e.g., `"Course Title - Lesson N"`).
+
+| `session_id`
+| `str`
+| Yes
+| The session ID used or created for this exchange.
+|===
+
+=== CourseStats
+
+Pydantic model for the `GET /api/courses` response body.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `total_courses`
+| `int`
+| Yes
+| Number of courses in the vector store.
+
+| `course_titles`
+| `List[str]`
+| Yes
+| Titles of all available courses.
+|===
+
+== ChromaDB Collections
+
+The Vector Store maintains two ChromaDB collections:
+
+=== course_catalog
+
+Stores one document per course for semantic course-name resolution.
+
+[cols="2,3", options="header"]
+|===
+| Field | Description
+
+| **Document** (embedded text)
+| The course title (used for semantic matching when resolving partial course names).
+
+| `title` (metadata)
+| Full course title (also used as the document ID).
+
+| `instructor` (metadata)
+| Instructor name.
+
+| `course_link` (metadata)
+| URL to the course.
+
+| `lessons_json` (metadata)
+| JSON-serialised array of lesson objects (`lesson_number`, `lesson_title`, `lesson_link`).
+
+| `lesson_count` (metadata)
+| Total number of lessons in the course.
+|===
+
+=== course_content
+
+Stores text chunks for semantic content search.
+
+[cols="2,3", options="header"]
+|===
+| Field | Description
+
+| **Document** (embedded text)
+| The chunk text content (with optional lesson-context prefix).
+
+| **ID**
+| `{course_title_underscored}_{chunk_index}` — unique identifier per chunk.
+
+| `course_title` (metadata)
+| Course title this chunk belongs to.
+
+| `lesson_number` (metadata)
+| Lesson number (or `None`).
+
+| `chunk_index` (metadata)
+| Position index within the course.
+|===

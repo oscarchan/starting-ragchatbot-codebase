@@ -1,0 +1,219 @@
+= Course Materials RAG System — System Overview
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+
+== Introduction
+
+The **Course Materials RAG System** is a full-stack web application that enables users to ask natural-language questions about course materials and receive AI-generated, context-aware answers grounded in actual course content. It combines semantic search over a vector database with Anthropic's Claude LLM to deliver a Retrieval-Augmented Generation (RAG) experience.
+
+This document provides a comprehensive system overview for new engineers, covering product capabilities, architecture, components, APIs, data models, and key use-case flows.
+
+== Major Use Cases & Product Features
+
+=== Use Cases (User Stories)
+
+[cols="1,3,3", options="header"]
+|===
+| ID | User Story | Acceptance Criteria
+
+| UC-1
+| **As a** learner, **I want to** ask a free-text question about course content **so that** I get an accurate, source-cited answer without manually searching through materials.
+| The system returns an AI-generated answer with a list of source references (course + lesson).
+
+| UC-2
+| **As a** learner, **I want to** view the catalog of available courses **so that** I know what topics the system covers.
+| The sidebar displays the total number of courses and their titles on page load.
+
+| UC-3
+| **As a** learner, **I want to** ask follow-up questions in the same session **so that** the AI remembers the context of my previous questions.
+| The system maintains conversation history within a session (up to the configured limit) and the AI uses prior exchanges for context.
+
+| UC-4
+| **As a** learner, **I want to** click a suggested question **so that** I can quickly explore what the system can answer.
+| The sidebar shows pre-configured suggested questions; clicking one sends it as a query immediately.
+
+| UC-5
+| **As an** administrator, **I want** course documents to be automatically ingested on server startup **so that** the knowledge base stays current without manual intervention.
+| On startup, the server scans the `docs/` folder, processes new `.txt` files, and skips already-ingested courses.
+
+| UC-6
+| **As a** learner, **I want to** filter my question to a specific course or lesson **so that** I get more targeted answers.
+| The AI can use the `search_course_content` tool with optional `course_name` and `lesson_number` filters.
+|===
+
+=== Major Product Features
+
+* **Conversational Chat UI** — A responsive, dark-themed chat interface with markdown rendering, source citations, and a collapsible course sidebar.
+* **RAG-Powered Q&A** — Combines vector-based semantic search with LLM generation for grounded, accurate answers.
+* **Automatic Document Ingestion** — Course documents are parsed, chunked, embedded, and stored in ChromaDB on startup.
+* **Tool-Augmented AI** — Claude uses a tool-calling pattern to search course content, enabling the LLM to decide _when_ and _how_ to search.
+* **Session-Based Conversation Memory** — In-memory session management preserves conversation context across multiple exchanges.
+* **Course Catalog Dashboard** — The sidebar displays available courses and their count, loaded from the vector store.
+
+== High-Level Architecture
+
+=== C4 Context Diagram
+
+The context diagram shows the system boundary and its interactions with external actors and systems.
+
+mermaid::system-overview-c4-context.mmd[]
+
+.System Context
+[cols="1,3"]
+|===
+| Actor / System | Description
+
+| **User** | A course learner or instructor who interacts via a web browser.
+| **Course Materials RAG System** | The application under discussion — serves the frontend and backend APIs.
+| **Anthropic Claude API** | External LLM service used for AI response generation and tool-calling.
+| **Course Documents** | Text files on disk containing structured course scripts.
+|===
+
+=== C4 Container Diagram
+
+The container diagram shows the major deployable/runnable units within the system.
+
+mermaid::system-overview-c4-container.mmd[]
+
+== Component Summary
+
+[cols="2,3,2", options="header"]
+|===
+| Component | Purpose | Files / Packages
+
+| **Frontend SPA**
+| Single-page chat interface. Renders messages with markdown, displays course catalog sidebar, handles user input and API calls.
+| `frontend/index.html`, `frontend/script.js`, `frontend/style.css`
+
+| **FastAPI Server**
+| HTTP entry point. Exposes REST API endpoints (`/api/query`, `/api/courses`), serves the static frontend, and initialises the RAG system on startup.
+| `backend/app.py`
+
+| **RAG Orchestrator**
+| Central coordinator. Wires together document processing, vector search, AI generation, session management, and tool management into a unified query pipeline.
+| `backend/rag_system.py`
+
+| **Document Processor**
+| Parses structured course text files. Extracts metadata (title, instructor, link), identifies lessons, and splits content into overlapping text chunks.
+| `backend/document_processor.py`
+
+| **Vector Store**
+| Manages two ChromaDB collections (`course_catalog` for metadata, `course_content` for chunks). Provides semantic search with optional course/lesson filters.
+| `backend/vector_store.py`
+
+| **AI Generator**
+| Wraps the Anthropic Python SDK. Sends prompts with a system prompt and conversation history to Claude, handles tool-use responses, and returns final text.
+| `backend/ai_generator.py`
+
+| **Search Tools**
+| Implements the Tool abstraction (`Tool` ABC, `CourseSearchTool`, `ToolManager`). Provides the tool definition for Claude's tool-calling and executes searches against the Vector Store.
+| `backend/search_tools.py`
+
+| **Session Manager**
+| In-memory conversation history store. Creates sessions, records user/assistant exchanges, and formats history for the AI prompt. Capped at configurable max history.
+| `backend/session_manager.py`
+
+| **Configuration**
+| Centralised settings as a Python dataclass. Loads the Anthropic API key from `.env` and defines defaults for model, embedding, chunking, and storage paths.
+| `backend/config.py`
+|===
+
+== Entry Points
+
+=== Application Entry Points
+
+[cols="1,2,3", options="header"]
+|===
+| Entry Point | Command | Description
+
+| **run.sh**
+| `./run.sh`
+| Shell script that changes to `backend/` and runs `uv run uvicorn app:app --reload --port 8000`.
+
+| **Uvicorn (direct)**
+| `cd backend && uv run uvicorn app:app --reload --port 8000`
+| Starts the FastAPI server on port 8000 with hot-reload.
+
+| **main.py**
+| `python main.py`
+| Placeholder entry point (prints "Hello from starting-codebase!"). Not used by the RAG system.
+|===
+
+=== API Documentation
+
+The FastAPI server exposes the following REST endpoints:
+
+include::../api/api-specification.adoc[leveloffset=+1]
+
+== Data Models
+
+The system uses Pydantic models for structured data and a dataclass for session messages.
+
+include::../data-model/data-model.adoc[leveloffset=+1]
+
+=== Data Model Diagram
+
+mermaid::data-model.mmd[]
+
+== Sequence Diagrams — Major Use Cases
+
+=== UC-1: Query Course Content (Primary Flow)
+
+This is the most important flow. When a user asks a question, the system:
+
+1. Receives the query via the REST API
+2. Retrieves conversation history from the session
+3. Sends the query + tools to Claude
+4. Claude decides to call `search_course_content` tool
+5. The tool searches ChromaDB and returns formatted results
+6. Claude generates a final answer grounded in the search results
+7. Sources are extracted and returned to the frontend
+
+mermaid::sequence-query-course.mmd[]
+
+=== UC-2: View Course Catalog
+
+On page load, the frontend fetches course statistics and renders them in the sidebar.
+
+mermaid::sequence-view-courses.mmd[]
+
+=== UC-5: Startup Document Ingestion
+
+When the server starts, it automatically processes course documents from the `docs/` folder.
+
+mermaid::sequence-startup-document-loading.mmd[]
+
+== Technology Stack
+
+[cols="1,2,1", options="header"]
+|===
+| Layer | Technology | Version
+
+| Language | Python | >= 3.13
+| Web Framework | FastAPI + Uvicorn | 0.116.1 / 0.35.0
+| LLM | Anthropic Claude (claude-sonnet-4-20250514) | SDK 0.58.2
+| Vector Database | ChromaDB | 1.0.15
+| Embeddings | SentenceTransformers (all-MiniLM-L6-v2) | 5.0.0
+| Frontend | Vanilla HTML/CSS/JS + marked.js | —
+| Package Manager | uv | —
+|===
+
+== Configuration Reference
+
+All configuration is managed via `backend/config.py` with environment variable overrides from `.env`.
+
+[cols="2,1,3", options="header"]
+|===
+| Setting | Default | Description
+
+| `ANTHROPIC_API_KEY` | _(from .env)_ | API key for Anthropic Claude
+| `ANTHROPIC_MODEL` | `claude-sonnet-4-20250514` | Claude model identifier
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | SentenceTransformers model for embeddings
+| `CHUNK_SIZE` | `800` | Maximum characters per text chunk
+| `CHUNK_OVERLAP` | `100` | Character overlap between consecutive chunks
+| `MAX_RESULTS` | `5` | Maximum search results returned per query
+| `MAX_HISTORY` | `2` | Number of conversation exchanges to retain per session
+| `CHROMA_PATH` | `./chroma_db` | ChromaDB persistent storage directory
+|===

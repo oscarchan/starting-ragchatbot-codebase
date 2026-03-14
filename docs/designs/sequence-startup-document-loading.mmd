@@ -1,0 +1,47 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    participant Shell as run.sh
+    participant UV as Uvicorn
+    participant API as FastAPI Server (app.py)
+    participant RAG as RAG Orchestrator
+    participant DP as Document Processor
+    participant VS as Vector Store (ChromaDB)
+    participant FS as File System (docs/)
+
+    Shell->>UV: cd backend && uv run uvicorn app:app
+    UV->>API: Initialize FastAPI app
+    API->>RAG: RAGSystem(config)
+    RAG->>DP: DocumentProcessor(chunk_size, chunk_overlap)
+    RAG->>VS: VectorStore(chroma_path, embedding_model, max_results)
+    VS->>VS: Initialize ChromaDB PersistentClient
+    VS->>VS: Create course_catalog collection
+    VS->>VS: Create course_content collection
+    API->>API: startup_event() triggered
+    API->>RAG: add_course_folder("../docs")
+    RAG->>VS: get_existing_course_titles()
+    VS-->>RAG: existing titles set
+    loop For each .txt file in docs/
+        RAG->>DP: process_course_document(file_path)
+        DP->>FS: read_file(file_path)
+        FS-->>DP: raw text content
+        DP->>DP: Parse metadata (title, link, instructor)
+        DP->>DP: Extract lessons & chunk text
+        DP-->>RAG: (Course, List[CourseChunk])
+        alt Course is new
+            RAG->>VS: add_course_metadata(course)
+            RAG->>VS: add_course_content(chunks)
+            VS->>VS: Embed & store in ChromaDB
+        else Course already exists
+            RAG->>RAG: Skip (log message)
+        end
+    end
+    RAG-->>API: (total_courses, total_chunks)
+    API->>API: Log "Loaded N courses with M chunks"
+    UV-->>Shell: Server ready on port 8000

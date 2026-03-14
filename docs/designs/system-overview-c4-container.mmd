@@ -1,0 +1,56 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    User["<b>User</b><br/>(Browser)"]
+
+    subgraph SystemBoundary["Course Materials RAG System"]
+        direction TB
+        Frontend["<b>Frontend SPA</b><br/>(HTML / CSS / JavaScript)<br/>Chat UI with sidebar"]
+        API["<b>FastAPI Server</b><br/>(Python / Uvicorn)<br/>REST API endpoints"]
+        RAG["<b>RAG Orchestrator</b><br/>(Python)<br/>Coordinates query pipeline"]
+        DocProcessor["<b>Document Processor</b><br/>(Python)<br/>Parses &amp; chunks documents"]
+        VectorDB["<b>Vector Store</b><br/>(ChromaDB + SentenceTransformers)<br/>Semantic search over embeddings"]
+        AIGen["<b>AI Generator</b><br/>(Anthropic SDK)<br/>LLM response generation"]
+        SearchTools["<b>Search Tools</b><br/>(Python)<br/>Tool interface for LLM"]
+        SessionMgr["<b>Session Manager</b><br/>(Python, in-memory)<br/>Conversation history"]
+    end
+
+    Anthropic["<b>Anthropic Claude API</b><br/>(External)"]
+    CourseDocs["<b>Course Documents</b><br/>(docs/*.txt)"]
+    ChromaFiles["<b>ChromaDB Files</b><br/>(backend/chroma_db/)"]
+
+    User -- "HTTP requests" --> Frontend
+    Frontend -- "fetch /api/*" --> API
+    API -- "delegates queries" --> RAG
+    RAG -- "processes documents" --> DocProcessor
+    RAG -- "searches content" --> VectorDB
+    RAG -- "generates responses" --> AIGen
+    RAG -- "manages tools" --> SearchTools
+    RAG -- "tracks conversations" --> SessionMgr
+    SearchTools -- "executes searches" --> VectorDB
+    AIGen -- "API calls" --> Anthropic
+    DocProcessor -- "reads files" --> CourseDocs
+    VectorDB -- "persists data" --> ChromaFiles
+
+    style User fill:#08427B,color:#fff,stroke:#073B6F
+    style Frontend fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style API fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style RAG fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style DocProcessor fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style VectorDB fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style AIGen fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style SearchTools fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style SessionMgr fill:#438DD5,color:#fff,stroke:#3C7FC0
+    style Anthropic fill:#999,color:#fff,stroke:#888
+    style CourseDocs fill:#999,color:#fff,stroke:#888
+    style ChromaFiles fill:#999,color:#fff,stroke:#888
+    style SystemBoundary fill:transparent,stroke:#444,stroke-dasharray:5 5

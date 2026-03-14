@@ -1,0 +1,27 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    participant U as User (Browser)
+    participant FE as Frontend (script.js)
+    participant API as FastAPI Server (app.py)
+    participant RAG as RAG Orchestrator
+    participant VS as Vector Store (ChromaDB)
+
+    U->>FE: Page loads (DOMContentLoaded)
+    FE->>FE: createNewSession() — reset UI, show welcome
+    FE->>API: GET /api/courses
+    API->>RAG: get_course_analytics()
+    RAG->>VS: get_course_count()
+    VS-->>RAG: total_courses (int)
+    RAG->>VS: get_existing_course_titles()
+    VS-->>RAG: course_titles (list)
+    RAG-->>API: {total_courses, course_titles}
+    API-->>FE: CourseStats JSON
+    FE->>FE: Render sidebar with course count & titles
+    FE-->>U: Display course catalog in sidebar
