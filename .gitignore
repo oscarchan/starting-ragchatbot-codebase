@@ -29,3 +29,6 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+
+# temp diagrams
+docs/**/diag-*.svg
