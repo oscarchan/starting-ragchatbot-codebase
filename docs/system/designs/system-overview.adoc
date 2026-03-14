@@ -1,0 +1,188 @@
+= System Overview — Course Materials Assistant
+:toc: left
+:toc-title: Contents
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+== Product Summary
+
+The *Course Materials Assistant* is an AI-powered chatbot that lets users ask natural-language questions about a library of educational course materials.
+The system uses *Retrieval-Augmented Generation (RAG)*: it stores course content in a vector database, retrieves the most relevant passages for each question, and uses Anthropic's Claude LLM to synthesize a grounded, concise answer.
+Conversation context is preserved per session, enabling multi-turn dialogue.
+
+.Technology Stack
+[cols="1,2", options="header"]
+|===
+| Layer | Technology
+
+| Frontend
+| HTML / CSS / Vanilla JS (served by FastAPI)
+
+| API Server
+| Python · FastAPI · Uvicorn
+
+| LLM
+| Anthropic Claude (claude-sonnet-4-20250514)
+
+| Vector Database
+| ChromaDB (persistent, local)
+
+| Embeddings
+| `all-MiniLM-L6-v2` (sentence-transformers)
+
+| Runtime
+| Python 3.13 · uv package manager
+|===
+
+== Major Use Cases
+
+=== UC-1 · Ask a Question About Course Content
+
+____
+*As a learner*, I want to type a free-form question about any course topic *so that* I get a concise, accurate answer grounded in the actual course material — without having to manually search through transcripts.
+____
+
+*Happy path:* User types a question → system retrieves relevant course chunks → Claude synthesizes an answer → learner reads the response and any cited sources.
+
+=== UC-2 · Browse the Course Catalog
+
+____
+*As a learner*, I want to see which courses are loaded into the assistant *so that* I know what topics I can ask about.
+____
+
+*Happy path:* Page loads → frontend calls `GET /api/courses` → sidebar displays the number of courses and their titles.
+
+=== UC-3 · Ask Course-Scoped Questions
+
+____
+*As a learner*, I want to ask a question scoped to a specific course (e.g., "What does lesson 3 of the MCP course cover?") *so that* I get precise answers instead of results from unrelated courses.
+____
+
+*Happy path:* User mentions a course name → Claude invokes `search_course_content` with a `course_name` filter → VectorStore resolves the title via semantic match → only chunks from that course are returned.
+
+=== UC-4 · Drill Into a Specific Lesson
+
+____
+*As a learner*, I want to query content within a specific lesson number *so that* I can find detailed information about a particular part of a course without wading through the whole transcript.
+____
+
+*Happy path:* User asks about "lesson 5 of the MCP course" → Claude supplies `course_name` and `lesson_number` to the search tool → VectorStore applies both filters → lesson-specific chunks are retrieved.
+
+=== UC-5 · Multi-Turn Conversation
+
+____
+*As a learner*, I want to ask follow-up questions in the same chat window without repeating context *so that* the conversation flows naturally.
+____
+
+*Happy path:* First question establishes a `session_id` → subsequent requests include that `session_id` → `SessionManager` injects the last N exchanges into the system prompt → Claude answers with awareness of prior turns.
+
+=== UC-6 · Ingest a New Course Document (Operator)
+
+____
+*As an operator*, I want to drop a new course transcript file into the `docs/` folder and restart the server *so that* the course is immediately queryable by learners.
+____
+
+*Happy path:* Server starts → `startup_event` scans `docs/` → `DocumentProcessor` parses the file → `VectorStore` embeds and stores chunks in ChromaDB → new course becomes searchable without any manual database work.
+
+== High-Level Architecture
+
+=== Level 1 — System Context
+
+mermaid::c4-context.mmd[]
+
+=== Level 2 — Container Diagram
+
+mermaid::c4-container.mmd[]
+
+=== Level 3 — Component Diagram (FastAPI Backend)
+
+mermaid::c4-component.mmd[]
+
+== Component Reference
+
+.Component Summary
+[cols="2,3,3", options="header"]
+|===
+| Component | Primary Purpose | Key Files / Packages
+
+| *Web Frontend*
+| Chat UI: sends user queries, displays responses, shows course list in sidebar
+| `frontend/index.html` +
+  `frontend/script.js` +
+  `frontend/style.css`
+
+| *app.py*
+| FastAPI HTTP entry point; defines REST endpoints; mounts static files; triggers document ingestion on startup
+| `backend/app.py`
+
+| *RAGSystem*
+| Central orchestrator; owns all sub-components; exposes `query()` and `add_course_folder()`
+| `backend/rag_system.py`
+
+| *DocumentProcessor*
+| Reads `.txt`/`.pdf`/`.docx` course files; extracts title, instructor, lessons; produces text chunks with configurable size and overlap
+| `backend/document_processor.py`
+
+| *VectorStore*
+| ChromaDB client wrapper; manages `course_catalog` and `course_content` collections; performs embedding-based semantic search with optional filters
+| `backend/vector_store.py` +
+  `chromadb` +
+  `sentence-transformers`
+
+| *AIGenerator*
+| Anthropic Claude client; constructs system prompt with optional conversation history; drives the tool-use agentic loop until a final text response is produced
+| `backend/ai_generator.py` +
+  `anthropic` SDK
+
+| *SessionManager*
+| In-memory dictionary of `session_id → [Message]`; trims to `MAX_HISTORY` exchanges; formats history string injected into the system prompt
+| `backend/session_manager.py`
+
+| *ToolManager + CourseSearchTool*
+| Pluggable tool registry; `CourseSearchTool` exposes the Anthropic tool schema and executes `VectorStore.search()`; tracks source citations
+| `backend/search_tools.py`
+
+| *Domain Models*
+| Pydantic / dataclass data contracts shared across all components
+| `backend/models.py`
+
+| *Config*
+| Single source of truth for all configurable parameters loaded from environment / `.env`
+| `backend/config.py` +
+  `python-dotenv`
+
+| *ChromaDB (persistent)*
+| On-disk vector database; two collections with embeddings generated by `all-MiniLM-L6-v2`
+| `backend/chroma_db/` +
+  `chromadb==1.0.15`
+
+| *Course Documents*
+| Raw course transcript files (`.txt`) that populate the knowledge base at startup
+| `docs/course*.txt`
+|===
+
+== Sequence Diagrams
+
+=== User Asks a Question (UC-1 / UC-3 / UC-4)
+
+Full RAG query flow including Claude's agentic tool-use loop.
+
+mermaid::seq-query.mmd[]
+
+=== Server Startup — Course Ingestion (UC-6)
+
+mermaid::seq-ingestion.mmd[]
+
+=== Load Course Catalog in Sidebar (UC-2)
+
+mermaid::seq-catalog.mmd[]
+
+=== Multi-Turn Conversation (UC-5)
+
+mermaid::seq-multi-turn.mmd[]
+
+== Related Documents
+
+* xref:../../api/api-specification.adoc[API Specification]
+* xref:../data-model/data-models.adoc[Data Models]

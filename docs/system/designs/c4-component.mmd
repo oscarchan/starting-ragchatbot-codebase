@@ -1,0 +1,57 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+C4Component
+  title Component Diagram — FastAPI Backend
+
+  Container_Boundary(api, "FastAPI Backend") {
+    Component(app, "app.py", "FastAPI application",
+      "HTTP entry point.<br/>Defines /api/query,<br/>/api/courses endpoints.<br/>Serves static frontend.")
+
+    Component(rag, "RAGSystem", "rag_system.py",
+      "Central orchestrator.<br/>Coordinates ingestion pipeline<br/>and query pipeline.")
+
+    Component(docproc, "DocumentProcessor", "document_processor.py",
+      "Parses .txt / .pdf / .docx.<br/>Extracts course metadata,<br/>lessons, and text chunks.")
+
+    Component(vecstore, "VectorStore", "vector_store.py",
+      "ChromaDB wrapper.<br/>Manages two collections.<br/>Semantic course-name resolution.<br/>Multi-field filtered search.")
+
+    Component(aigen, "AIGenerator", "ai_generator.py",
+      "Anthropic Claude client.<br/>Builds prompts, sends tool<br/>definitions, handles tool-use<br/>agentic loop.")
+
+    Component(session, "SessionManager", "session_manager.py",
+      "In-memory session store.<br/>Persists last N exchanges<br/>per session_id.")
+
+    Component(tools, "ToolManager +<br/>CourseSearchTool", "search_tools.py",
+      "Pluggable tool registry.<br/>CourseSearchTool wraps<br/>VectorStore.search() and<br/>exposes Anthropic tool schema.")
+
+    Component(models, "Domain Models", "models.py",
+      "Pydantic/dataclass models:<br/>Course, Lesson,<br/>CourseChunk, Message,<br/>SearchResults.")
+
+    Component(config, "Config", "config.py",
+      "All runtime settings:<br/>API keys, model name,<br/>chunk parameters, DB paths.")
+  }
+
+  ContainerDb(vectordb, "ChromaDB", "Vector Store")
+  System_Ext(anthropic, "Anthropic Claude API")
+
+  Rel(app, rag, "Delegates queries<br/>and ingestion to")
+  Rel(rag, docproc, "Parses documents")
+  Rel(rag, vecstore, "Stores / retrieves<br/>embeddings")
+  Rel(rag, aigen, "Generates answers")
+  Rel(rag, session, "Reads / writes<br/>conversation history")
+  Rel(rag, tools, "Passes tool definitions<br/>and executes tool calls")
+  Rel(tools, vecstore, "Searches course content")
+  Rel(aigen, anthropic, "API calls")
+  Rel(vecstore, vectordb, "Persists data")
+  Rel(rag, models, "Uses domain models")
+  Rel(app, config, "Reads configuration")

@@ -1,0 +1,31 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+C4Container
+  title Container Diagram — Course Materials Assistant
+
+  Person(learner, "Learner", "")
+
+  Container(frontend, "Web Frontend", "HTML / CSS / JS",
+    "Single-page chat UI served<br/>as static files by FastAPI.<br/>Manages session ID,<br/>renders markdown responses.")
+
+  Container(api, "FastAPI Backend", "Python · FastAPI · Uvicorn",
+    "Exposes REST endpoints.<br/>Orchestrates RAG pipeline:<br/>document ingestion, query<br/>processing, session management.")
+
+  ContainerDb(vectordb, "Vector Store", "ChromaDB (persistent)",
+    "Two collections:<br/>course_catalog — course metadata<br/>course_content — embedded text chunks")
+
+  System_Ext(anthropic, "Anthropic Claude API", "Hosted LLM")
+
+  Rel(learner, frontend, "Uses", "Browser")
+  Rel(frontend, api, "POST /api/query<br/>GET /api/courses", "JSON / HTTP")
+  Rel(api, vectordb, "Reads / writes<br/>embeddings & metadata", "In-process Python")
+  Rel(api, anthropic, "Sends prompts & tool results;<br/>receives generated answers", "HTTPS / REST")

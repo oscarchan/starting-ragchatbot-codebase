@@ -1,0 +1,208 @@
+= API Specification — Course Materials Assistant
+:toc: left
+:toc-title: Contents
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+== Overview
+
+The server runs on `http://localhost:8000` (started via `run.sh`).
+All REST API routes are prefixed with `/api`.
+
+.Base URL
+----
+http://localhost:8000
+----
+
+== Endpoints
+
+=== POST /api/query
+
+Submit a natural-language question and receive an AI-generated answer.
+
+==== Request
+
+*Content-Type:* `application/json`
+
+.Request Fields
+[cols="2,1,1,4", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `query`
+| `string`
+| ✅
+| The user's natural-language question
+
+| `session_id`
+| `string \| null`
+| ❌
+| Session identifier for conversation continuity. Omit on the first message; use the returned `session_id` for all follow-up messages in the same conversation.
+|===
+
+.Example Request
+[source,json]
+----
+{
+  "query": "What is prompt caching and why does it matter?",
+  "session_id": null
+}
+----
+
+.Example Follow-up Request
+[source,json]
+----
+{
+  "query": "Can you give a concrete example?",
+  "session_id": "session_1"
+}
+----
+
+==== Response
+
+*Content-Type:* `application/json`
+
+.Response Fields
+[cols="2,1,4", options="header"]
+|===
+| Field | Type | Description
+
+| `answer`
+| `string`
+| Markdown-formatted answer synthesized by Claude from retrieved course content
+
+| `sources`
+| `string[]`
+| Source labels for the content chunks used in constructing the answer, formatted as `"[Course Title - Lesson N]"`. Empty array if no retrieval was needed.
+
+| `session_id`
+| `string`
+| Session ID — pass this value in all subsequent requests in the same conversation
+|===
+
+.Example Response
+[source,json]
+----
+{
+  "answer": "Prompt caching retains the processed results of a prompt between API invocations...",
+  "sources": ["[Building Towards Computer Use with Anthropic - Lesson 0]"],
+  "session_id": "session_1"
+}
+----
+
+==== Error Responses
+
+[cols="1,3", options="header"]
+|===
+| Status | Condition
+
+| `500 Internal Server Error`
+| Unhandled exception during query processing (e.g., Anthropic API failure, ChromaDB error). Detail is included in the response body.
+|===
+
+---
+
+=== GET /api/courses
+
+Retrieve the list of courses currently loaded in the knowledge base.
+
+==== Request
+
+No request body or query parameters.
+
+==== Response
+
+*Content-Type:* `application/json`
+
+.Response Fields
+[cols="2,1,4", options="header"]
+|===
+| Field | Type | Description
+
+| `total_courses`
+| `integer`
+| Total number of courses indexed in ChromaDB
+
+| `course_titles`
+| `string[]`
+| Full titles of all indexed courses
+|===
+
+.Example Response
+[source,json]
+----
+{
+  "total_courses": 4,
+  "course_titles": [
+    "Building Towards Computer Use with Anthropic",
+    "MCP: Build Rich-Context AI Apps with Anthropic",
+    "Preprocessing Unstructured Data for LLM Applications",
+    "Building AI Applications with Haystack"
+  ]
+}
+----
+
+==== Error Responses
+
+[cols="1,3", options="header"]
+|===
+| Status | Condition
+
+| `500 Internal Server Error`
+| ChromaDB read failure
+|===
+
+---
+
+=== GET / (Static Frontend)
+
+The frontend single-page application is mounted at the root path (`/`).
+FastAPI serves all files in `frontend/` as static files with no-cache headers.
+
+.Frontend Entry Point
+----
+http://localhost:8000/
+----
+
+---
+
+== Internal Tool — search_course_content
+
+This tool is *not* an HTTP endpoint.
+It is defined in `CourseSearchTool.get_tool_definition()` and passed to the Anthropic Claude API as an available tool during query processing.
+Claude invokes it autonomously (at most once per query) when it determines that course content retrieval is needed.
+
+.Tool Input Schema
+[cols="2,1,1,4", options="header"]
+|===
+| Parameter | Type | Required | Description
+
+| `query`
+| `string`
+| ✅
+| Semantic search query against the `course_content` ChromaDB collection
+
+| `course_name`
+| `string`
+| ❌
+| Partial or full course title. Resolved to the best matching course via embedding similarity against the `course_catalog` collection. Example: `"MCP"`, `"Introduction"`.
+
+| `lesson_number`
+| `integer`
+| ❌
+| Specific lesson number to filter results. Example: `1`, `5`.
+|===
+
+.Tool Execution Flow
+. Claude calls the tool with the above parameters.
+. `CourseSearchTool.execute()` delegates to `VectorStore.search()`.
+. If `course_name` is provided, `VectorStore._resolve_course_name()` finds the best matching course title via vector similarity in `course_catalog`.
+. A filter is built from the resolved `course_title` and/or `lesson_number`.
+. Up to `MAX_RESULTS` (default: 5) matching chunks are returned from `course_content`.
+. Results are formatted as a string and returned to Claude as a `tool_result` message.
+
+== Related Documents
+
+* xref:../system/designs/system-overview.adoc[System Overview]
+* xref:../system/data-model/data-models.adoc[Data Models]

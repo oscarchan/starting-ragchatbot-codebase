@@ -1,0 +1,24 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+C4Context
+  title System Context — Course Materials Assistant
+
+  Person(learner, "Learner", "Asks questions about<br/>course content via a browser")
+  Person(operator, "Operator / Admin", "Manages course documents<br/>and server configuration")
+
+  System(cms, "Course Materials Assistant", "RAG chatbot that answers<br/>questions about educational courses")
+
+  System_Ext(anthropic, "Anthropic Claude API", "Hosted LLM — generates<br/>grounded natural-language answers")
+
+  Rel(learner, cms, "Sends questions,<br/>reads answers", "HTTPS / Browser")
+  Rel(operator, cms, "Adds course files,<br/>configures API keys", "File system / .env")
+  Rel(cms, anthropic, "Sends prompts + tool results,<br/>receives generated text", "HTTPS / REST")

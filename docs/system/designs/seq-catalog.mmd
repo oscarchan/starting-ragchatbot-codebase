@@ -1,0 +1,24 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    actor User
+    participant FE as Web Frontend
+    participant API as app.py<br/>(FastAPI)
+    participant RAG as RAGSystem
+    participant VecStore as VectorStore<br/>(ChromaDB)
+
+    User->>FE: Opens browser (page load)
+    FE->>API: GET /api/courses
+    API->>RAG: get_course_analytics()
+    RAG->>VecStore: get_course_count()
+    RAG->>VecStore: get_existing_course_titles()
+    VecStore-->>RAG: count + title list
+    RAG-->>API: {total_courses, course_titles}
+    API-->>FE: CourseStats JSON
+    FE-->>User: Sidebar shows course count<br/>and expandable title list

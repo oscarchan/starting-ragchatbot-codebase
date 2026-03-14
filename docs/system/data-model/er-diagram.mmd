@@ -1,0 +1,43 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+erDiagram
+    Course {
+        string title PK
+        string course_link
+        string instructor
+    }
+    Lesson {
+        int lesson_number PK
+        string course_title FK
+        string title
+        string lesson_link
+    }
+    CourseChunk {
+        string id PK
+        string course_title FK
+        int lesson_number FK
+        int chunk_index
+        string content
+    }
+    Message {
+        string session_id FK
+        string role
+        string content
+    }
+    Session {
+        string session_id PK
+    }
+
+    Course ||--o{ Lesson : "has"
+    Course ||--o{ CourseChunk : "chunked into"
+    Lesson ||--o{ CourseChunk : "source of"
+    Session ||--o{ Message : "contains"

@@ -1,0 +1,34 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    actor User
+    participant FE as Web Frontend
+    participant API as app.py
+    participant Session as SessionManager
+    participant RAG as RAGSystem
+
+    User->>FE: First question (no session)
+    FE->>API: POST /api/query<br/>{query, session_id: null}
+    API->>RAG: session_manager.create_session()
+    Note over Session: session_1 = []
+    RAG-->>API: (answer, [], "session_1")
+    API-->>FE: {answer, sources, session_id: "session_1"}
+    FE->>FE: stores currentSessionId = "session_1"
+    FE-->>User: Displays answer
+
+    User->>FE: Follow-up question
+    FE->>API: POST /api/query<br/>{query, session_id: "session_1"}
+    API->>Session: get_conversation_history("session_1")
+    Session-->>API: "User: ...\nAssistant: ..."
+    Note over RAG: History injected into<br/>system prompt for Claude
+    RAG-->>API: context-aware answer
+    API->>Session: add_exchange("session_1", q, a)
+    Note over Session: Trims to MAX_HISTORY=2 exchanges
+    API-->>FE: {answer, sources, session_id: "session_1"}
+    FE-->>User: Displays context-aware answer

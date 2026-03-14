@@ -1,0 +1,56 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    actor User
+    participant FE as Web Frontend
+    participant API as app.py<br/>(FastAPI)
+    participant RAG as RAGSystem
+    participant Session as SessionManager
+    participant AIGen as AIGenerator<br/>(Claude Client)
+    participant Tools as CourseSearchTool
+    participant VecStore as VectorStore<br/>(ChromaDB)
+    participant Claude as Anthropic<br/>Claude API
+
+    User->>FE: Types question, clicks Send
+    FE->>API: POST /api/query<br/>{query, session_id}
+    API->>RAG: query(query, session_id)
+
+    RAG->>Session: get_conversation_history(session_id)
+    Session-->>RAG: formatted history string (or null)
+
+    RAG->>AIGen: generate_response(prompt, history, tools)
+
+    AIGen->>Claude: messages.create(<br/>  system_prompt + history,<br/>  user message,<br/>  tool_definitions)
+
+    Note over Claude: Claude decides to<br/>call search_course_content
+
+    Claude-->>AIGen: stop_reason="tool_use"<br/>tool: search_course_content<br/>args: {query, course_name?, lesson_number?}
+
+    AIGen->>Tools: execute_tool("search_course_content", ...)
+    Tools->>VecStore: search(query, course_name, lesson_number)
+
+    alt course_name provided
+        VecStore->>VecStore: _resolve_course_name()<br/>(semantic match in course_catalog)
+    end
+
+    VecStore->>VecStore: _build_filter(course_title, lesson_number)
+    VecStore-->>Tools: SearchResults (chunks + metadata)
+    Tools-->>AIGen: formatted result string
+
+    AIGen->>Claude: messages.create(<br/>  tool_result content)
+
+    Claude-->>AIGen: stop_reason="end_turn"<br/>final answer text
+
+    AIGen-->>RAG: answer string
+    RAG->>Tools: get_last_sources()
+    Tools-->>RAG: source labels list
+    RAG->>Session: add_exchange(session_id, query, answer)
+    RAG-->>API: (answer, sources)
+    API-->>FE: {answer, sources, session_id}
+    FE-->>User: Renders markdown answer<br/>and source badges

@@ -1,0 +1,34 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    participant Server as Uvicorn / FastAPI<br/>startup_event
+    participant RAG as RAGSystem
+    participant DocProc as DocumentProcessor
+    participant VecStore as VectorStore<br/>(ChromaDB)
+
+    Server->>VecStore: get_existing_course_titles()
+    VecStore-->>Server: set of known titles
+
+    loop For each .txt/.pdf/.docx in docs/
+        Server->>DocProc: process_course_document(file_path)
+        DocProc->>DocProc: parse metadata<br/>(title, link, instructor, lessons)
+        DocProc->>DocProc: chunk_text()<br/>(sentence-based, with overlap)
+        DocProc-->>RAG: (Course, List[CourseChunk])
+
+        alt Course title not yet in VectorStore
+            RAG->>VecStore: add_course_metadata(course)
+            Note over VecStore: Stores title, instructor,<br/>lessons JSON in course_catalog
+            RAG->>VecStore: add_course_content(chunks)
+            Note over VecStore: Embeds each chunk via<br/>all-MiniLM-L6-v2,<br/>stores in course_content
+        else Already indexed
+            RAG-->>Server: skip (log "already exists")
+        end
+    end
+
+    Server-->>Server: Logs total courses + chunks loaded
