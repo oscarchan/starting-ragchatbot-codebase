@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    User["<b>User</b><br/>(Learner / Educator)"]
+
+    subgraph SystemBoundary["Course Materials RAG System"]
+        direction TB
+        Frontend["<b>Frontend SPA</b><br/>(HTML / CSS / JS)<br/>Chat interface for<br/>querying courses"]
+        API["<b>FastAPI Server</b><br/>(Python / Uvicorn)<br/>REST API handling<br/>requests &amp; static files"]
+        RAG["<b>RAG Orchestrator</b><br/>(Python)<br/>Coordinates document<br/>processing, search,<br/>&amp; AI generation"]
+        DocProcessor["<b>Document Processor</b><br/>(Python)<br/>Parses course files,<br/>extracts metadata,<br/>chunks text"]
+        VectorDB["<b>Vector Store</b><br/>(ChromaDB)<br/>Stores embeddings for<br/>course catalog &amp;<br/>course content"]
+        AIGen["<b>AI Generator</b><br/>(Anthropic SDK)<br/>Manages Claude API<br/>calls &amp; tool execution"]
+        SessionMgr["<b>Session Manager</b><br/>(Python / In-Memory)<br/>Tracks conversation<br/>history per session"]
+        SearchTools["<b>Search Tools</b><br/>(Python)<br/>Tool abstraction for<br/>AI-driven semantic search"]
+    end
+
+    Anthropic["<b>Anthropic Claude API</b><br/>(External Service)"]
+    CourseDocs["<b>Course Documents</b><br/>(/docs/*.txt)"]
+
+    User -- "HTTPS" --> Frontend
+    Frontend -- "REST API calls<br/>(JSON)" --> API
+    API -- "Delegates queries<br/>&amp; startup loading" --> RAG
+    RAG --> DocProcessor
+    RAG --> VectorDB
+    RAG --> AIGen
+    RAG --> SessionMgr
+    RAG --> SearchTools
+    SearchTools -- "Semantic search" --> VectorDB
+    AIGen -- "API calls<br/>(HTTPS/JSON)" --> Anthropic
+    DocProcessor -- "Reads files" --> CourseDocs
+    API -- "Serves static<br/>files" --> Frontend
+
+    classDef person fill:#08427B,stroke:#052E56,color:#fff
+    classDef container fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef external fill:#999999,stroke:#6B6B6B,color:#fff
+    classDef boundary fill:none,stroke:#CCC,stroke-dasharray:5 5,color:#666
+
+    class User person
+    class Frontend,API,RAG,DocProcessor,VectorDB,AIGen,SessionMgr,SearchTools container
+    class Anthropic,CourseDocs external

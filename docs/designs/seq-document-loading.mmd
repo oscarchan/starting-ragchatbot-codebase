@@ -1,0 +1,44 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    participant App as FastAPI<br/>startup_event
+    participant RAG as RAGSystem
+    participant DP as DocumentProcessor
+    participant VS as VectorStore<br/>(ChromaDB)
+
+    Note over App: Server starts (uvicorn)
+
+    App->>RAG: add_course_folder("../docs",<br/>clear_existing=False)
+
+    RAG->>VS: get_existing_course_titles()
+    VS-->>RAG: existing_titles set
+
+    loop For each .txt/.pdf/.docx file in /docs
+        RAG->>DP: process_course_document(file_path)
+
+        DP->>DP: read_file(file_path)
+        DP->>DP: Parse metadata<br/>(title, link, instructor)
+        DP->>DP: Parse lesson markers<br/>& extract content
+        DP->>DP: chunk_text() per lesson<br/>(800 chars, 100 overlap)
+
+        DP-->>RAG: (Course, List[CourseChunk])
+
+        alt Course title NOT in existing_titles
+            RAG->>VS: add_course_metadata(course)
+            Note over VS: Embeds course title<br/>into course_catalog collection
+            RAG->>VS: add_course_content(chunks)
+            Note over VS: Embeds each chunk<br/>into course_content collection
+            RAG->>RAG: Update existing_titles set
+        else Course already exists
+            Note over RAG: Skip — already ingested
+        end
+    end
+
+    RAG-->>App: (total_courses, total_chunks)
+    Note over App: "Loaded N courses<br/>with M chunks"

@@ -1,0 +1,70 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    subgraph Frontend["Frontend (HTML/CSS/JS)"]
+        direction LR
+        ChatUI["<b>Chat UI</b><br/>index.html + script.js<br/>Message display,<br/>input handling"]
+        Sidebar["<b>Sidebar</b><br/>Course stats,<br/>suggested questions"]
+    end
+
+    subgraph API["FastAPI Server (app.py)"]
+        direction LR
+        QueryEndpoint["<b>POST /api/query</b><br/>Process user question,<br/>return AI answer + sources"]
+        CoursesEndpoint["<b>GET /api/courses</b><br/>Return course count<br/>&amp; titles"]
+        StartupHook["<b>Startup Event</b><br/>Auto-load course docs<br/>from /docs folder"]
+        StaticMount["<b>Static File Mount</b><br/>Serve frontend at /"]
+    end
+
+    subgraph RAGSystem["RAG Orchestrator (rag_system.py)"]
+        direction LR
+        QueryMethod["<b>query()</b><br/>Orchestrate search<br/>&amp; AI generation"]
+        AddCourseFolder["<b>add_course_folder()</b><br/>Bulk-load course docs"]
+        Analytics["<b>get_course_analytics()</b><br/>Aggregate stats"]
+    end
+
+    subgraph Components["Core Components"]
+        direction TB
+        DP["<b>DocumentProcessor</b><br/>document_processor.py<br/>- read_file()<br/>- chunk_text()<br/>- process_course_document()"]
+        VS["<b>VectorStore</b><br/>vector_store.py<br/>- search()<br/>- add_course_metadata()<br/>- add_course_content()"]
+        AI["<b>AIGenerator</b><br/>ai_generator.py<br/>- generate_response()<br/>- _handle_tool_execution()"]
+        SM["<b>SessionManager</b><br/>session_manager.py<br/>- create_session()<br/>- add_exchange()<br/>- get_conversation_history()"]
+        TM["<b>ToolManager</b><br/>search_tools.py<br/>- register_tool()<br/>- execute_tool()"]
+        CST["<b>CourseSearchTool</b><br/>search_tools.py<br/>- execute(query, ...)<br/>- _format_results()"]
+    end
+
+    ChatUI -- "POST /api/query" --> QueryEndpoint
+    Sidebar -- "GET /api/courses" --> CoursesEndpoint
+    QueryEndpoint --> QueryMethod
+    CoursesEndpoint --> Analytics
+    StartupHook --> AddCourseFolder
+
+    QueryMethod --> SM
+    QueryMethod --> AI
+    QueryMethod --> TM
+    AddCourseFolder --> DP
+    AddCourseFolder --> VS
+    Analytics --> VS
+    TM --> CST
+    CST --> VS
+    AI -- "Anthropic API" --> AnthropicExt["<b>Claude API</b>"]
+
+    classDef frontend fill:#B8D4E3,stroke:#7BA7C2,color:#333
+    classDef api fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef rag fill:#85BBF0,stroke:#5A8AC0,color:#333
+    classDef component fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef external fill:#999999,stroke:#6B6B6B,color:#fff
+
+    class ChatUI,Sidebar frontend
+    class QueryEndpoint,CoursesEndpoint,StartupHook,StaticMount api
+    class QueryMethod,AddCourseFolder,Analytics rag
+    class DP,VS,AI,SM,TM,CST component
+    class AnthropicExt external

@@ -1,0 +1,30 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  flowchart:
+    curve: basis
+    htmlLabels: true
+  look: neo
+---
+graph TB
+    User["<b>User</b><br/>(Learner / Educator)<br/>Asks questions about<br/>course materials via<br/>web browser"]
+    System["<b>Course Materials RAG System</b><br/>(Software System)<br/>Provides AI-powered Q&amp;A<br/>over ingested course content<br/>using retrieval-augmented generation"]
+    Anthropic["<b>Anthropic Claude API</b><br/>(External Service)<br/>Large language model<br/>for generating natural<br/>language responses"]
+    CourseDocs["<b>Course Documents</b><br/>(File System)<br/>Plain-text course scripts<br/>stored in /docs folder"]
+
+    User -- "Asks questions about<br/>course materials" --> System
+    System -- "Returns AI-generated<br/>answers with sources" --> User
+    System -- "Sends prompts &amp;<br/>tool calls" --> Anthropic
+    Anthropic -- "Returns generated<br/>text responses" --> System
+    System -- "Reads &amp; processes<br/>on startup" --> CourseDocs
+
+    classDef person fill:#08427B,stroke:#052E56,color:#fff
+    classDef system fill:#1168BD,stroke:#0B4884,color:#fff
+    classDef external fill:#999999,stroke:#6B6B6B,color:#fff
+
+    class User person
+    class System system
+    class Anthropic,CourseDocs external

@@ -1,0 +1,65 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    fontSize: 16px
+    fontFamily: 'Arial, Helvetica, sans-serif'
+  look: neo
+---
+sequenceDiagram
+    actor User
+    participant FE as Frontend<br/>(script.js)
+    participant API as FastAPI<br/>(app.py)
+    participant RAG as RAGSystem<br/>(rag_system.py)
+    participant SM as SessionManager
+    participant AI as AIGenerator
+    participant TM as ToolManager
+    participant CST as CourseSearchTool
+    participant VS as VectorStore<br/>(ChromaDB)
+    participant Claude as Anthropic<br/>Claude API
+
+    User->>FE: Types question & presses Enter
+    FE->>API: POST /api/query<br/>{query, session_id}
+
+    alt No session_id provided
+        API->>SM: create_session()
+        SM-->>API: new session_id
+    end
+
+    API->>RAG: query(query, session_id)
+    RAG->>SM: get_conversation_history(session_id)
+    SM-->>RAG: conversation history (or null)
+
+    RAG->>AI: generate_response(query, history,<br/>tool_definitions, tool_manager)
+    AI->>Claude: messages.create(messages, tools,<br/>system_prompt + history)
+    Claude-->>AI: Response with tool_use<br/>(search_course_content)
+
+    Note over AI: stop_reason == "tool_use"
+
+    AI->>TM: execute_tool("search_course_content",<br/>{query, course_name?, lesson_number?})
+    TM->>CST: execute(query, course_name, lesson_number)
+    CST->>VS: search(query, course_name, lesson_number)
+
+    alt course_name provided
+        VS->>VS: _resolve_course_name()<br/>semantic match in course_catalog
+    end
+
+    VS->>VS: query course_content collection<br/>with optional filters
+    VS-->>CST: SearchResults
+    CST->>CST: _format_results()
+    CST-->>TM: formatted text results
+    TM-->>AI: tool_result content
+
+    AI->>Claude: messages.create(messages +<br/>tool_results, no tools)
+    Claude-->>AI: Final text response
+    AI-->>RAG: response text
+
+    RAG->>TM: get_last_sources()
+    TM-->>RAG: source list
+    RAG->>TM: reset_sources()
+    RAG->>SM: add_exchange(session_id,<br/>query, response)
+    RAG-->>API: (response, sources)
+
+    API-->>FE: {answer, sources, session_id}
+    FE->>FE: Render markdown response<br/>& collapsible sources
+    FE-->>User: Displays answer
