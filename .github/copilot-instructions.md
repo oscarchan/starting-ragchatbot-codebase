@@ -14,12 +14,11 @@
   - `docs/data-model/` — data model documents
 - API specifications should always have their own dedicated files.
 - All diagrams should be Mermaid diagrams and always have their own dedicated files, stored in co-location of the reference file. For example, if a design document references a diagram, the diagram should be stored in the same folder as the design document. If multiple documents reference the same diagram, it can be stored in a shared `diagrams/` folder at the root level of the project.
-- ADRs should follow the naming convention `YYYYMMDD-title.adoc` (e.g., `20240601-use-mermaid-for-diagrams.adoc`)
+- ADRs should follow the naming convention `YYYYMMDD-title.md` (e.g., `20240601-use-mermaid-for-diagrams.md`)
 
 ### Document Format
 
-- All documents must be written in AsciiDoc format (.adoc
-  )
+- All documents must be written in Markdown format (.md)
 
 ### Mermaid Diagram Theme
 
