@@ -20,3 +20,10 @@ class CourseChunk(BaseModel):
     course_title: str                   # Which course this chunk belongs to
     lesson_number: Optional[int] = None # Which lesson this chunk is from
     chunk_index: int                    # Position of this chunk in the document
+
+class Citation(BaseModel):
+    """Represents a citation reference linking an AI answer to a source chunk"""
+    index: int                          # 1-based citation number
+    course_title: str                   # Course this citation refers to
+    lesson_number: Optional[int] = None # Lesson number (None if no lesson structure)
+    content_snippet: str                # Truncated excerpt (~150 chars) of the source chunk

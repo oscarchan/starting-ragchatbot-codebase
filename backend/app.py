@@ -43,7 +43,7 @@ class QueryRequest(BaseModel):
 class QueryResponse(BaseModel):
     """Response model for course queries"""
     answer: str
-    sources: List[str]
+    citations: List[dict]
     session_id: str
 
 class CourseStats(BaseModel):
@@ -63,11 +63,11 @@ async def query_documents(request: QueryRequest):
             session_id = rag_system.session_manager.create_session()
         
         # Process query using RAG system
-        answer, sources = rag_system.query(request.query, session_id)
+        answer, citations = rag_system.query(request.query, session_id)
         
         return QueryResponse(
             answer=answer,
-            sources=sources,
+            citations=citations,
             session_id=session_id
         )
     except Exception as e:

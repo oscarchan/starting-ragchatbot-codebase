@@ -49,11 +49,11 @@ Processes a natural language query against the course materials knowledge base u
 
 | `answer`
 | `string`
-| AI-generated answer (may contain markdown formatting).
+| AI-generated answer (may contain markdown formatting and inline citation markers like `[1]`, `[2]`).
 
-| `sources`
-| `string[]`
-| List of source references in the format `"Course Title - Lesson N"`. Empty if no tool search was performed.
+| `citations`
+| `object[]`
+| List of structured citation objects. Each object contains: `index` (1-based citation number), `course_title` (string), `lesson_number` (integer or null), `content_snippet` (truncated excerpt of the source chunk, ~150 chars). Empty if no tool search was performed.
 
 | `session_id`
 | `string`
@@ -64,10 +64,20 @@ Processes a natural language query against the course materials knowledge base u
 [source,json]
 ----
 {
-  "answer": "Lesson 5 of the MCP course covers advanced tool integration patterns...",
-  "sources": [
-    "MCP: Build Rich-Context AI Apps with Anthropic - Lesson 5",
-    "MCP: Build Rich-Context AI Apps with Anthropic - Lesson 4"
+  "answer": "Lesson 5 of the MCP course covers advanced tool integration patterns [1] and builds on the concepts from lesson 4 [2].",
+  "citations": [
+    {
+      "index": 1,
+      "course_title": "MCP: Build Rich-Context AI Apps with Anthropic",
+      "lesson_number": 5,
+      "content_snippet": "Lesson 5 covers advanced tool integration patterns including multi-step tool chaining, error handling in tool calls, and..."
+    },
+    {
+      "index": 2,
+      "course_title": "MCP: Build Rich-Context AI Apps with Anthropic",
+      "lesson_number": 4,
+      "content_snippet": "In lesson 4, we introduced the foundational concepts of tool calling with Claude, including defining tool schemas..."
+    }
   ],
   "session_id": "session_1"
 }

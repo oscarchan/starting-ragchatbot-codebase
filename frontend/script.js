@@ -82,7 +82,7 @@ async function sendMessage() {
 
         // Replace loading message with response
         loadingMessage.remove();
-        addMessage(data.answer, 'assistant', data.sources);
+        addMessage(data.answer, 'assistant', data.citations);
 
     } catch (error) {
         // Replace loading message with error
@@ -110,22 +110,41 @@ function createLoadingMessage() {
     return messageDiv;
 }
 
-function addMessage(content, type, sources = null, isWelcome = false) {
+function addMessage(content, type, citations = null, isWelcome = false) {
     const messageId = Date.now();
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${type}${isWelcome ? ' welcome-message' : ''}`;
     messageDiv.id = `message-${messageId}`;
     
     // Convert markdown to HTML for assistant messages
-    const displayContent = type === 'assistant' ? marked.parse(content) : escapeHtml(content);
+    let displayContent = type === 'assistant' ? marked.parse(content) : escapeHtml(content);
+    
+    // Post-process to convert [N] citation markers into interactive spans
+    if (type === 'assistant' && citations && citations.length > 0) {
+        displayContent = displayContent.replace(/\[(\d+)\]/g, (match, num) => {
+            const idx = parseInt(num, 10);
+            const citation = citations.find(c => c.index === idx);
+            if (!citation) return match;
+            const tooltip = escapeHtml(citation.content_snippet);
+            return `<span class="citation" data-index="${idx}" title="${tooltip}">[${idx}]</span>`;
+        });
+    }
     
     let html = `<div class="message-content">${displayContent}</div>`;
     
-    if (sources && sources.length > 0) {
+    if (citations && citations.length > 0) {
+        const citationItems = citations.map(c => {
+            let label = `[${c.index}] ${escapeHtml(c.course_title)}`;
+            if (c.lesson_number != null) {
+                label += ` - Lesson ${c.lesson_number}`;
+            }
+            label += `: "${escapeHtml(c.content_snippet)}"`;
+            return `<div class="citation-item" id="citation-${messageId}-${c.index}">${label}</div>`;
+        }).join('');
         html += `
             <details class="sources-collapsible">
                 <summary class="sources-header">Sources</summary>
-                <div class="sources-content">${sources.join(', ')}</div>
+                <div class="sources-content">${citationItems}</div>
             </details>
         `;
     }

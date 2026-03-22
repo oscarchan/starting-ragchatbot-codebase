@@ -245,6 +245,35 @@ header h1 {
     color: var(--text-secondary);
 }
 
+/* Citation markers in message text */
+.citation {
+    display: inline;
+    font-size: 0.75em;
+    vertical-align: super;
+    color: var(--primary-color);
+    cursor: pointer;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.citation:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+}
+
+/* Citation items in sources list */
+.citation-item {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border-color);
+    line-height: 1.4;
+}
+
+.citation-item:last-child {
+    border-bottom: none;
+}
+
 /* Markdown formatting styles */
 .message-content h1,
 .message-content h2,

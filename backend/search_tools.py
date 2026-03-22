@@ -86,30 +86,42 @@ class CourseSearchTool(Tool):
         return self._format_results(results)
     
     def _format_results(self, results: SearchResults) -> str:
-        """Format search results with course and lesson context"""
+        """Format search results with numbered citations and course/lesson context"""
         formatted = []
-        sources = []  # Track sources for the UI
+        citations = []  # Track structured citations for the UI
+        seen = {}  # Deduplicate by (course_title, lesson_number)
         
         for doc, meta in zip(results.documents, results.metadata):
             course_title = meta.get('course_title', 'unknown')
             lesson_num = meta.get('lesson_number')
+            dedup_key = (course_title, lesson_num)
             
-            # Build context header
-            header = f"[{course_title}"
+            # Deduplicate: reuse existing citation index for same course+lesson
+            if dedup_key in seen:
+                idx = seen[dedup_key]
+            else:
+                idx = len(citations) + 1
+                seen[dedup_key] = idx
+                snippet = doc[:150].strip()
+                if len(doc) > 150:
+                    snippet += "..."
+                citations.append({
+                    "index": idx,
+                    "course_title": course_title,
+                    "lesson_number": lesson_num,
+                    "content_snippet": snippet
+                })
+            
+            # Build numbered context header for Claude
+            header = f"[Source {idx}: {course_title}"
             if lesson_num is not None:
                 header += f" - Lesson {lesson_num}"
             header += "]"
             
-            # Track source for the UI
-            source = course_title
-            if lesson_num is not None:
-                source += f" - Lesson {lesson_num}"
-            sources.append(source)
-            
             formatted.append(f"{header}\n{doc}")
         
-        # Store sources for retrieval
-        self.last_sources = sources
+        # Store structured citations for retrieval
+        self.last_sources = citations
         
         return "\n\n".join(formatted)
 

@@ -91,6 +91,35 @@ Represents a text chunk from a course, ready for vector storage. Created by the 
 | Zero-based position of this chunk within the entire course document. Used to generate unique ChromaDB IDs.
 |===
 
+=== Citation
+
+Represents a citation reference that links a portion of an AI-generated answer to a specific source chunk. Created by the Search Tool during result formatting.
+
+[cols="2,1,1,3", options="header"]
+|===
+| Field | Type | Required | Description
+
+| `index`
+| `int`
+| Yes
+| 1-based citation number corresponding to inline markers like `[1]`, `[2]` in the AI answer.
+
+| `course_title`
+| `str`
+| Yes
+| Title of the course this citation refers to.
+
+| `lesson_number`
+| `int`
+| No
+| Lesson number this citation refers to. `None` if no lesson structure.
+
+| `content_snippet`
+| `str`
+| Yes
+| Truncated excerpt (~150 characters) from the beginning of the source chunk.
+|===
+
 == Search Models (`backend/vector_store.py`)
 
 === SearchResults
@@ -187,12 +216,12 @@ Pydantic model for the `POST /api/query` response body.
 | `answer`
 | `str`
 | Yes
-| AI-generated answer text (may contain markdown).
+| AI-generated answer text (may contain markdown and inline citation markers like `[1]`, `[2]`).
 
-| `sources`
-| `List[str]`
+| `citations`
+| `List[dict]`
 | Yes
-| Source references (e.g., `"Course Title - Lesson N"`).
+| Structured citation objects. Each dict contains `index` (int), `course_title` (str), `lesson_number` (int or None), `content_snippet` (str).
 
 | `session_id`
 | `str`
